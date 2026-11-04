@@ -295,6 +295,8 @@ double areaSignedPolygon(const std::vector<IBKMK::Vector3D>& poly) {
 }
 
 std::string guidFromObject(IfcRoot* object) {
+	if(object == nullptr || object->m_GlobalId == nullptr)
+		return std::string();
 	return object->m_GlobalId->m_value;
 //	std::wstring_convert<std::codecvt_utf8<wchar_t>, wchar_t> converterX;
 //	return converterX.to_bytes(object->m_GlobalId->m_value);

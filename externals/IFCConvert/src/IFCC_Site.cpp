@@ -116,7 +116,7 @@ void Site::fetchBuildings(const std::map<std::string,shared_ptr<ProductShapeData
 	else {
 		for(const auto& shape : buildings) {
 			for(const auto& opOrg : m_buildingsOriginal) {
-				std::string guid = opOrg->m_GlobalId->m_value;
+				std::string guid = guidFromObject(opOrg.get());
 				if(shape.first == guid) {
 					std::shared_ptr<Building> building = std::shared_ptr<Building>(new Building(GUID_maker::instance().guid()));
 					if(building->set(opOrg)) {

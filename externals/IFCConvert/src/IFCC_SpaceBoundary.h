@@ -119,6 +119,12 @@ public:
 	*/
 	bool fetchGeometryFromBuildingElement(const Surface& surface, const ConvertOptions& convertOptions);
 
+	/*! Return the polygons of the IFC connection geometry in the local coordinate system of the related space
+		(no space transformation applied). Used for plausibility checks of the space placement.
+		Conversion errors are not reported here, they are reported by fetchGeometryFromIFC.
+	*/
+	std::vector<polygon3D_t> localPolygonsFromIFC(shared_ptr<UnitConverter>& unit_converter) const;
+
 	/*! In case of more than one surface after calling fetchGeometryFromIFC create additional space boundaries so each of them has only one surface.
 		It uses the first surface in the vector for itself and clears the surface vector at the end.
 		The returning vector will be empty in case of only one or no surfaces in surface vector.

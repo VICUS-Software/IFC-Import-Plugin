@@ -24,7 +24,7 @@ bool EntityBase::set(std::shared_ptr<IFC4X3::IfcRoot> ifcObject) {
 	m_ifcId = ifcObject->m_tag;
 	m_name = label2s(ifcObject->m_Name);
 	m_description = text2s(ifcObject->m_Description) + " : " + std::to_string(m_ifcId);
-	m_guid = ifcObject->m_GlobalId->m_value;
+	m_guid = guidFromObject(ifcObject.get());
 
 	return true;
 }

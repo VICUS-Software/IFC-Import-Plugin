@@ -30,6 +30,7 @@
 #include "IFCC_Cancellation.h"
 #include "IFCC_Clippertools.h"
 #include "IFCC_Logger.h"
+#include "IFCC_GeomUtils.h"
 
 namespace IFCC {
 
@@ -85,6 +86,8 @@ void Space::transform(std::shared_ptr<ProductShapeData> productShape) {
 		return;
 
 	m_transformMatrix = productShape->getTransform();
+	m_spaceBoundaryTransformMatrix = m_transformMatrix;
+	m_productShape = productShape;
 	if(productShape->m_transformAppliedByIFCC)
 		return;
 
@@ -1923,7 +1926,7 @@ void Space::commitOpeningMatch(Opening& opening,
 }
 
 bool Space::expandMissingHostToOpeningOutline(Opening& opening,
-											  const std::shared_ptr<SpaceBoundary>& openingSB,
+											  std::shared_ptr<SpaceBoundary> openingSB,
 											  const BuildingElementsCollector& buildingElements,
 											  const ConvertOptions& convertOptions) {
 	if(!openingSB)
@@ -2384,6 +2387,183 @@ void Space::evaluateSpaceBoundaryTypes(const objectShapeTypeVector_t& shapes,
 	m_spaceBoundaries.swap(filtered);
 }
 
+/*! Returns the given polygon transformed by the given matrix.*/
+static polygon3D_t transformedPolygon(const polygon3D_t& poly, const carve::math::Matrix& matrix) {
+	polygon3D_t res;
+	res.reserve(poly.size());
+	for(const IBKMK::Vector3D& p : poly) {
+		carve::geom::vector<3> v = matrix * carve::geom::VECTOR(p.m_x, p.m_y, p.m_z);
+		res.emplace_back(v.x, v.y, v.z);
+	}
+	return res;
+}
+
+/*! Returns true if the given surface lies on one of the given reference surfaces.
+	This means parallel planes (max 3 deg), plane distance below distTol in [m] and overlapping bounding boxes.*/
+static bool surfaceLiesOnSurfaces(const Surface& surf, const std::vector<Surface>& references, double distTol) {
+	const PlaneHesseNormal& plane = surf.cachedHesse();
+	if(plane.m_n0.magnitude() < 0.5)
+		return false;
+	for(const Surface& ref : references) {
+		const PlaneHesseNormal& refPlane = ref.cachedHesse();
+		if(refPlane.m_n0.magnitude() < 0.5)
+			continue;
+		if(std::fabs(plane.m_n0.scalarProduct(refPlane.m_n0)) < 0.9986)
+			continue;
+		if(std::fabs((surf.centroid() - ref.centroid()).scalarProduct(refPlane.m_n0)) > distTol)
+			continue;
+		if(!surf.aabbOverlaps(ref, distTol))
+			continue;
+		return true;
+	}
+	return false;
+}
+
+void Space::repairRotatedLocalCoordinates(const BuildingElementsCollector& buildingElements,
+										  shared_ptr<UnitConverter>& unit_converter, std::vector<ConvertError>& errors) {
+	// rotation part of the space placement
+	const carve::geom::vector<3> translation = m_transformMatrix * carve::geom::VECTOR(0.0, 0.0, 0.0);
+	const carve::math::Matrix rotation = carve::math::Matrix::TRANS(-translation) * m_transformMatrix;
+	const carve::geom::vector<3> xDir = rotation * carve::geom::VECTOR(1.0, 0.0, 0.0);
+	const carve::geom::vector<3> yDir = rotation * carve::geom::VECTOR(0.0, 1.0, 0.0);
+	if(xDir.x > 1.0 - 1e-6 && yDir.y > 1.0 - 1e-6)
+		return;
+	carve::math::Matrix rotationInv;
+	if(!GeomUtils::computeInverse(rotation, rotationInv))
+		return;
+
+	// surfaces perpendicular to the rotation axis (e.g. floors and ceilings for rotations around z) fit for all
+	// candidates and must not be counted
+	auto isRotationInvariant = [&rotation](const polygon3D_t& poly) {
+		PlaneHesseNormal plane(poly);
+		if(plane.m_n0.magnitude() < 0.5)
+			return true;
+		const IBKMK::Vector3D& n = plane.m_n0;
+		carve::geom::vector<3> rn = rotation * carve::geom::VECTOR(n.m_x, n.m_y, n.m_z) - rotation * carve::geom::VECTOR(0.0, 0.0, 0.0);
+		return rn.x * n.m_x + rn.y * n.m_y + rn.z * n.m_z > 0.9986;
+	};
+
+	// local polygons of all space boundaries with related building element
+	struct SBData {
+		std::vector<polygon3D_t>	m_polygons;
+		const std::vector<Surface>*	m_elementSurfaces;
+	};
+	std::vector<SBData> sbData;
+	for(const auto& sb : m_spaceBoundaries) {
+		if(sb->m_elementEntityId < 0)
+			continue;
+		std::shared_ptr<BuildingElement> elem = buildingElements.fromID(sb->m_elementEntityId);
+		if(elem == nullptr || elem->surfaces().empty())
+			continue;
+		std::vector<polygon3D_t> polys = sb->localPolygonsFromIFC(unit_converter);
+		if(!polys.empty() && !isRotationInvariant(polys.front()))
+			sbData.push_back({polys, &elem->surfaces()});
+	}
+	const size_t sbCount = sbData.size();
+	if(sbCount < 3)
+		return;
+
+	const double sbDistTol = 0.1;
+	auto sbHits = [&](const carve::math::Matrix& matrix) {
+		size_t hits = 0;
+		for(const SBData& data : sbData) {
+			for(const polygon3D_t& poly : data.m_polygons) {
+				if(surfaceLiesOnSurfaces(Surface(transformedPolygon(poly, matrix)), *data.m_elementSurfaces, sbDistTol)) {
+					++hits;
+					break;
+				}
+			}
+		}
+		return hits;
+	};
+
+	// candidates: placement as given, rotation applied twice, rotation removed
+	const std::vector<carve::math::Matrix> candidates = {m_transformMatrix, m_transformMatrix * rotation,
+														  m_transformMatrix * rotationInv};
+	const char* candidateNames[] = {"as given", "rotation applied twice", "rotation removed"};
+	size_t hitsOrg = sbHits(candidates[0]);
+	size_t bestSB = 0;
+	size_t bestSBHits = hitsOrg;
+	if(hitsOrg * 2 < sbCount) {
+		for(size_t i=1; i<candidates.size(); ++i) {
+			size_t hits = sbHits(candidates[i]);
+			if(hits > bestSBHits) {
+				bestSB = i;
+				bestSBHits = hits;
+			}
+		}
+		if(bestSB != 0 && (bestSBHits * 2 < sbCount || bestSBHits < 2 * hitsOrg))
+			bestSB = 0;
+	}
+	if(bestSB != 0) {
+		m_spaceBoundaryTransformMatrix = candidates[bestSB];
+		Logger::instance().count("spaces: rotated space boundary coordinates repaired");
+		Logger::instance().warning() << "Space '" << m_name << "' (ifcTag=#" << m_ifcId << "): space boundaries don't fit "
+							 << "to their building elements (" << hitsOrg << "/" << sbCount << "), placement "
+							 << candidateNames[bestSB] << " fits (" << bestSBHits << "/" << sbCount
+							 << ") - exporter bug repaired";
+	}
+
+	// check space body against the (repaired) space boundaries
+	std::shared_ptr<ProductShapeData> productShape = m_productShape.lock();
+	if(productShape == nullptr || m_surfacesOrg.empty())
+		return;
+	std::vector<Surface> sbSurfaces;
+	for(const SBData& data : sbData) {
+		for(const polygon3D_t& poly : data.m_polygons)
+			sbSurfaces.emplace_back(transformedPolygon(poly, m_spaceBoundaryTransformMatrix));
+	}
+	carve::math::Matrix transformInv;
+	if(!GeomUtils::computeInverse(m_transformMatrix, transformInv))
+		return;
+	const double bodyDistTol = 0.1;
+	// body surfaces perpendicular to the rotation axis (global coordinates, so check the inverse transformed polygon)
+	std::vector<const Surface*> bodySurfaces;
+	for(const Surface& surf : m_surfacesOrg) {
+		if(!isRotationInvariant(transformedPolygon(surf.polygon(), transformInv)))
+			bodySurfaces.push_back(&surf);
+	}
+	auto bodyHits = [&](const carve::math::Matrix& matrix) {
+		size_t hits = 0;
+		for(const Surface* surf : bodySurfaces) {
+			if(surfaceLiesOnSurfaces(Surface(transformedPolygon(surf->polygon(), matrix)), sbSurfaces, bodyDistTol))
+				++hits;
+		}
+		return hits;
+	};
+	const size_t bodyCount = bodySurfaces.size();
+	if(bodyCount < 3)
+		return;
+	// body surfaces are already in global coordinates - corrections are applied in local coordinates
+	const std::vector<carve::math::Matrix> bodyCorrections = {carve::math::Matrix::IDENT(),
+															   m_transformMatrix * rotation * transformInv,
+															   m_transformMatrix * rotationInv * transformInv};
+	size_t bodyHitsOrg = bodyHits(bodyCorrections[0]);
+	if(bodyHitsOrg * 2 >= bodyCount)
+		return;
+	size_t bestBody = 0;
+	size_t bestBodyHits = bodyHitsOrg;
+	for(size_t i=1; i<bodyCorrections.size(); ++i) {
+		size_t hits = bodyHits(bodyCorrections[i]);
+		if(hits > bestBodyHits) {
+			bestBody = i;
+			bestBodyHits = hits;
+		}
+	}
+	if(bestBody == 0 || bestBodyHits * 2 < bodyCount || bestBodyHits < 2 * bodyHitsOrg)
+		return;
+
+	productShape->applyTransformToProduct(bodyCorrections[bestBody], false, false);
+	m_surfacesOrg.clear();
+	m_meshSets.clear();
+	fetchGeometry(productShape, errors);
+	Logger::instance().count("spaces: rotated space body coordinates repaired");
+	Logger::instance().warning() << "Space '" << m_name << "' (ifcTag=#" << m_ifcId << "): space body doesn't fit "
+						 << "to the space boundaries (" << bodyHitsOrg << "/" << bodyCount << "), placement "
+						 << candidateNames[bestBody] << " fits (" << bestBodyHits << "/" << bodyCount
+						 << ") - exporter bug repaired";
+}
+
 bool Space::evaluateSpaceBoundaryGeometry(shared_ptr<UnitConverter>& unit_converter,
 									   std::vector<ConvertError>& errors, const ConvertOptions& convertOptions) {
 	if(m_spaceBoundaries.empty())
@@ -2395,7 +2575,7 @@ bool Space::evaluateSpaceBoundaryGeometry(shared_ptr<UnitConverter>& unit_conver
 	for(size_t sbI=0; sbI<m_spaceBoundaries.size(); ++sbI) {
 		auto& sb = m_spaceBoundaries[sbI];
 
-		bool res = sb->fetchGeometryFromIFC(unit_converter, m_transformMatrix, errors, convertOptions);
+		bool res = sb->fetchGeometryFromIFC(unit_converter, m_spaceBoundaryTransformMatrix, errors, convertOptions);
 		if(res) {
 			foundOne = true;
 		}
@@ -2430,6 +2610,9 @@ bool Space::evaluateSpaceBoundaryFromIFC(const objectShapeTypeVector_t& shapes,
 										 const ConvertOptions& convertOptions) {
 	// get space boundary types and set element id connections
 	evaluateSpaceBoundaryTypes(shapes, buildingElements, convertOptions);
+
+	// fix exporter bugs with rotated local coordinates (needs related element ids)
+	repairRotatedLocalCoordinates(buildingElements, unit_converter, errors);
 
 	// convert geometry and create surfaces
 	bool res = evaluateSpaceBoundaryGeometry(unit_converter, errors, convertOptions);

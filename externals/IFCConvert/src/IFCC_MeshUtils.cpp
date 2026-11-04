@@ -69,9 +69,31 @@ namespace MeshUtils
 	double getMeshVolume( const carve::mesh::MeshSet<3>* meshset )
 	{
 		double volume = 0;
+		if( meshset == nullptr )
+		{
+			return volume;
+		}
 		for( size_t kk = 0; kk < meshset->meshes.size(); ++kk )
 		{
 			carve::mesh::Mesh<3>* mesh = meshset->meshes[kk];
+			// skip broken meshes (null mesh or faces without edges) - carve's volume() would crash
+			if( mesh == nullptr )
+			{
+				continue;
+			}
+			bool broken = false;
+			for( const carve::mesh::Face<3>* face : mesh->faces )
+			{
+				if( face == nullptr || face->edge == nullptr )
+				{
+					broken = true;
+					break;
+				}
+			}
+			if( broken )
+			{
+				continue;
+			}
 			double meshVolume = mesh->volume();
 
 			if( meshVolume < 0 )

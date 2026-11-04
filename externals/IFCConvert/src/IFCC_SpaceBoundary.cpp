@@ -247,6 +247,22 @@ bool SpaceBoundary::fetchGeometryFromIFC(shared_ptr<UnitConverter>& unit_convert
 	return true;
 }
 
+std::vector<polygon3D_t> SpaceBoundary::localPolygonsFromIFC(shared_ptr<UnitConverter>& unit_converter) const {
+	std::vector<polygon3D_t> res;
+	std::vector<ConvertError> errors;
+	polyVector_t polylines = polylinesFromConnectionGeometry(m_connectionGeometry, unit_converter,
+															 carve::math::Matrix::IDENT(), m_id, errors);
+	for(const auto& polyvect3 : polylines) {
+		for(const auto& polyvect2 : polyvect3) {
+			for(const auto& polyvect1 : polyvect2) {
+				if(polyvect1.size() > 2)
+					res.push_back(polyvect1);
+			}
+		}
+	}
+	return res;
+}
+
 bool SpaceBoundary::fetchGeometryFromBuildingElement(const Surface& surface, const ConvertOptions& convertOptions) {
 	m_surfaces.clear();
 	if(surface.isValid(convertOptions.m_distanceEps)) {

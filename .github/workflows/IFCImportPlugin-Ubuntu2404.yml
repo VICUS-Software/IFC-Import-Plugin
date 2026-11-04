@@ -44,3 +44,22 @@ jobs:
       with:
         name: IfcImportPlugin_Ubuntu2404
         path: bin/release/*.so
+
+    # converts all IFC files in data/conversion-tests and compares the results with
+    # data/conversion-tests/baseline.json (crashes and regressions fail the build)
+    - name: IFC conversion test
+      env:
+        QT_QPA_PLATFORM: offscreen
+      run: |
+        export LD_LIBRARY_PATH="$PWD/externals/HiGHS/lib_x64:$LD_LIBRARY_PATH"
+        python3 scripts/conversion_test.py --bin bin/release/IFC2BESTest --out conversion-test-results
+
+    - name: Upload conversion test results
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: IfcConversionTest_Ubuntu2404
+        path: |
+          conversion-test-results/*.log
+          conversion-test-results/summary.md
+          conversion-test-results/results.json

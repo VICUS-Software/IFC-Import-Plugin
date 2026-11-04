@@ -259,10 +259,12 @@ public:
 		storey-slab band that belongs to no room), so no complement commit can ever
 		attach it. Neither the host fill nor any real construction surface is
 		modified; the flap is self-closed, its volume contribution cancels out.
+		\param openingSB Opening space boundary, passed by value on purpose: callers typically take it from
+		opening.spaceBoundaries(), which grows inside this function (a reference would dangle).
 		\return true if at least one flap with a hole part was added.
 	*/
 	bool expandMissingHostToOpeningOutline(Opening& opening,
-										   const std::shared_ptr<SpaceBoundary>& openingSB,
+										   std::shared_ptr<SpaceBoundary> openingSB,
 										   const BuildingElementsCollector& buildingElements,
 										   const ConvertOptions& convertOptions);
 
@@ -354,6 +356,22 @@ private:
 									 const BuildingElementsCollector& buildingElements,
 									 const ConvertOptions& convertOptions);
 
+	/*! Detects and repairs a rotation error in the local coordinates of this space (IFC space boundaries and
+		space body). Some exporters (e.g. Trimble Nova 20) write these coordinates already rotated by the rotation
+		of the placement (or by its inverse) although they are relative to the rotated space placement. As result
+		the rooms don't fit to the walls and the building seems to be rotated back to the axis directions.
+		Candidates are the space transformation with the rotation part of the placement additionally applied
+		once or removed. The candidate which brings clearly most space boundaries onto the surfaces of their
+		related building elements wins. Afterwards the space body is checked the same way against the space boundaries.
+		Must be called after evaluateSpaceBoundaryTypes (needs the related element ids) and before
+		evaluateSpaceBoundaryGeometry. Does nothing if the space placement is not rotated.
+		\param buildingElements Collector of all building elements
+		\param unit_converter Unit converter from geometry converter
+		\param errors Vector of all conversion errors (used for re-fetching the space body)
+	*/
+	void repairRotatedLocalCoordinates(const BuildingElementsCollector& buildingElements,
+									   shared_ptr<UnitConverter>& unit_converter, std::vector<ConvertError>& errors);
+
 	/*! Is called from evaluateSpaceBoundaryFromIFC.
 		It get geometry for space boundaries and fill their temporary surface vector.
 		\param unit_converter Unit converter from geometry converter
@@ -431,6 +449,10 @@ private:
 
 	std::vector<std::shared_ptr<SpaceBoundary>>				m_spaceBoundaries;	///< Space boundaries of the space
 	carve::math::Matrix										m_transformMatrix;	///< Matrix for geometry transformation from local to global coordinates
+	/*! Matrix for transformation of IFC space boundary geometry into global coordinates.
+		Equal to m_transformMatrix except a rotation error was repaired (\sa repairRotatedLocalCoordinates).*/
+	carve::math::Matrix										m_spaceBoundaryTransformMatrix;
+	std::weak_ptr<ProductShapeData>							m_productShape;		///< Shape data of the space body (needed for repairing its geometry)
 	std::vector<Surface>									m_surfacesOrg;		///< Original surfaces from the IFC model converted into global coordinates
 	meshVector_t											m_meshSets;
 	std::vector<std::string>								m_spaceBoundaryGUIDs;

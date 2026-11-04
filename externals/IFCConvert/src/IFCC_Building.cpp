@@ -514,11 +514,16 @@ bool Building::updateStoreys(const objectShapeTypeVector_t& elementShapes,
 	// fill together with the hole; real construction hosts stay untouched.
 	// Runs after the multi-space pass so genuine neighbor-space complements always
 	// win over the expansion.
+	// Debug/eval kill-switch: IFCC_NO_EXPAND_FLAPS=1 disables the expansion.
+	const bool noExpandFlaps = (std::getenv("IFCC_NO_EXPAND_FLAPS") != nullptr);
 	size_t expandedFills = 0;
 	for(Opening& op : openings) {
+		if(noExpandFlaps)
+			break;
 		if(op.spaceBoundaries().size() != 1)
 			continue;
-		const std::shared_ptr<SpaceBoundary>& opSB = op.spaceBoundaries().front();
+		// copy, not a reference: expanding adds space boundaries to op and may reallocate its vector
+		const std::shared_ptr<SpaceBoundary> opSB = op.spaceBoundaries().front();
 		if(!opSB)
 			continue;
 		for(const auto& storey : m_storeys) {

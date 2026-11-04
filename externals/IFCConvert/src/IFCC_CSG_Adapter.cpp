@@ -153,8 +153,12 @@ namespace CSG_Adapter {
 
 		double scale = normMesh.getScale();
 		double CARVE_EPSILON = 1.0 * EPS_M8 / scale;
-		geom_settings->setEpsilonCoplanarDistance(CARVE_EPSILON);
-		double epsCoplanarDistance = geom_settings->getEpsilonCoplanarDistance();// m_epsCoplanarDistance;
+		// The given settings are shared by all threads of the geometry conversion, but the epsilon depends on
+		// the scale of this operand pair - so use a private copy (writing the shared one was a data race which
+		// let CSG operations run with the epsilon of another thread and crash in carve).
+		shared_ptr<GeometrySettings> localSettings(new GeometrySettings(*geom_settings));
+		localSettings->setEpsilonCoplanarDistance(CARVE_EPSILON);
+		double epsCoplanarDistance = localSettings->getEpsilonCoplanarDistance();// m_epsCoplanarDistance;
 
 		double CARVE_EPSILON_restore = epsCoplanarDistance;  // CARVE_EPSILON
 		//ScopedEpsilonSetter epsilonSetter;
@@ -172,8 +176,8 @@ namespace CSG_Adapter {
 
 			bool triangulateOperands = true;
 			bool shouldBeClosedManifold = true;
-			MeshOps::simplifyMeshSet(op1, geom_settings, triangulateOperands, shouldBeClosedManifold, dumpMeshes, CARVE_EPSILON);
-			MeshOps::simplifyMeshSet(op2, geom_settings, triangulateOperands, shouldBeClosedManifold, dumpMeshes, CARVE_EPSILON);
+			MeshOps::simplifyMeshSet(op1, localSettings, triangulateOperands, shouldBeClosedManifold, dumpMeshes, CARVE_EPSILON);
+			MeshOps::simplifyMeshSet(op2, localSettings, triangulateOperands, shouldBeClosedManifold, dumpMeshes, CARVE_EPSILON);
 
 			MeshOps::retriangulateMeshSetSimple(op1, false, epsCoplanarDistance, 0);
 			MeshOps::retriangulateMeshSetSimple(op2, false, epsCoplanarDistance, 0);
@@ -204,7 +208,7 @@ namespace CSG_Adapter {
 			if( !result_meshset_ok )
 			{
 				bool shouldBeClosedManifold = true;
-				MeshOps::mergeCoplanarFacesInMeshSet(op1, geom_settings, shouldBeClosedManifold, dumpMeshes, CARVE_EPSILON);
+				MeshOps::mergeCoplanarFacesInMeshSet(op1, localSettings, shouldBeClosedManifold, dumpMeshes, CARVE_EPSILON);
 				carve::csg::CSG csg( CARVE_EPSILON );
 				result = shared_ptr<carve::mesh::MeshSet<3> >(csg.compute(op1.get(), op2.get(), operation, nullptr, carve::csg::CSG::CLASSIFY_NORMAL));
 				result_meshset_ok = MeshUtils::checkMeshSetValidAndClosed(result, infoResult, CARVE_EPSILON, true, dumpMeshes );
@@ -287,6 +291,8 @@ namespace CSG_Adapter {
 		bool success = false;
 		std::multimap<double, shared_ptr<carve::mesh::MeshSet<3> > > mapVolumeMeshes;
 		for( shared_ptr<carve::mesh::MeshSet<3> >&meshset2 : operands2 ) {
+			if( !meshset2 )
+				continue;
 			double volume = MeshUtils::getMeshVolume(meshset2.get());
 			mapVolumeMeshes.insert({ volume, meshset2 });
 		}

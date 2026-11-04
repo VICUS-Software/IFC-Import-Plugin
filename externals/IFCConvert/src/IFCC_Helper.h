@@ -97,7 +97,9 @@ std::string text2s(const std::shared_ptr<IFC4X3::IfcText>& text);
 /*! Return UTF8 version of text from IfcText.*/
 std::string name2s(const std::shared_ptr<IFC4X3::IfcIdentifier>& text);
 
-/*! Return UTF8 version of the guid of the given IFC object.*/
+/*! Return UTF8 version of the guid of the given IFC object.
+	Returns an empty string if object is null or has no GlobalId (invalid but seen e.g. in E-CAD exports).
+*/
 std::string guidFromObject(IFC4X3::IfcRoot* object);
 
 /*! Convert the given meshSet into vectors of polygons.

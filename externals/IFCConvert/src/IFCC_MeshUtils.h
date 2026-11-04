@@ -53,6 +53,8 @@ namespace MeshUtils
 
 	size_t getNumClosedEdges( const carve::mesh::MeshSet<3>* meshset );
 
+	/*! Returns the volume of all meshes of the given mesh set in [m3]. Meshes with negative volume are inverted.
+		Null or broken meshes (null mesh, faces without edges) are skipped.*/
 	double getMeshVolume( const carve::mesh::MeshSet<3>* meshset );
 
 	void roundVertices( carve::mesh::MeshSet<3>* meshset );
