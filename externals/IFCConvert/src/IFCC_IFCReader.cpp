@@ -8,6 +8,8 @@
 #include "IFCC_Helper.h"
 
 #include <QDebug>
+#include <QDateTime>
+#include <QFileInfo>
 
 
 #include <ifcpp/IFC4X3/include/IfcRelSpaceBoundary.h>
@@ -122,12 +124,18 @@ void IFCReader::clear() {
 	m_warningText.clear();
 	m_progressText.clear();
 	m_readCompletedSuccessfully = false;
+	// the profiles belong to the old model, nothing to restore anymore
+	m_originalSpaceProfileVoids.clear();
 
 	clearConvertData();
 }
 
 void IFCReader::clearConvertData() {
 	m_convertCompletedSuccessfully = false;
+
+	// errors and project of a previous convert() must not leak into the next one
+	m_convertErrors.clear();
+	m_project = Project(0);
 
 	m_site = Site(0);
 	m_elementEntitesShape.clear();
@@ -753,6 +761,12 @@ void IFCReader::updateIFCModelTopology() {
 }
 
 void IFCReader::fillColumnVoidsInSpaces() {
+	// Undo the changes of a previous convert() on the same parsed model. Otherwise the voids
+	// stay removed even if the user now selects columns for the space boundaries.
+	for(const auto& orgVoids : m_originalSpaceProfileVoids)
+		orgVoids.first->m_InnerCurves = orgVoids.second;
+	m_originalSpaceProfileVoids.clear();
+
 	if(m_convertOptions.hasElementsForSpaceBoundaries(BET_Column) || std::getenv("IFCC_KEEP_SPACE_VOIDS"))
 		return;
 
@@ -805,7 +819,10 @@ void IFCReader::fillColumnVoidsInSpaces() {
 				keptCurves.push_back(curve);
 			}
 		}
-		profile->m_InnerCurves = keptCurves;
+		if(keptCurves.size() != profile->m_InnerCurves.size()) {
+			m_originalSpaceProfileVoids.emplace_back(profile, profile->m_InnerCurves);
+			profile->m_InnerCurves = keptCurves;
+		}
 	};
 
 	for(const auto& entityIt : m_geometryConverter.getBuildingModel()->getMapIfcEntities()) {
@@ -1164,7 +1181,14 @@ bool IFCReader::convert(bool useSpaceBoundaries, IBK::NotificationHandler* notif
 						   << m_buildingElements.m_openingElements.size();
 
 		for(const auto& elem : m_buildingElements.m_elementsWithoutSurfaces) {
-			m_convertErrors.push_back({OT_BuildingElement, elem->m_id, "Building element has no surface"});
+			// elements decomposed into parts (IfcRoof made of IfcSlab objects, walls with layer parts) have
+			// their geometry in the parts - no warning for the user
+			if(elem->isDecomposed() || elem->hasElementParts()) {
+				Logger::instance().count("elements without own geometry: decomposed into parts");
+				continue;
+			}
+			m_convertErrors.push_back(ConvertError(OT_BuildingElement, elem->m_id, "Building element has no surface",
+												   elem->m_ifcClassName, elem->m_name, elem->m_ifcId, elem->m_guid));
 		}
 
 		// build the raw IFC model (all building elements with their original mesh) while
@@ -1514,17 +1538,30 @@ VICUS::Project IFCReader::buildVicusProject() const {
 		// write the mesh to a side-car .vicifc file alongside the IFC source file
 		IBK::Path vicifcFile(m_filename.withoutExtension().str() + ".vicifc");
 		drawing.m_filepath = vicifcFile;
+		// IFCDrawing::writeVicIFC() ignores the result of TiXmlDocument::SaveFile(), so check the
+		// file afterwards: it must exist and must not be an older file from a previous import.
+		// Without this check the project references a missing or outdated .vicifc file.
+		const QString vicifcName = QString::fromStdString(vicifcFile.str());
+		// mtime may only have a resolution of seconds
+		const QDateTime writeStart = QDateTime::currentDateTime().addSecs(-1);
 		drawing.writeVicIFC(vicifcFile);
+		QFileInfo vicifcInfo(vicifcName);
+		if(!vicifcInfo.exists() || vicifcInfo.lastModified() < writeStart) {
+			Logger::instance().error() << "IFC geometry handover: could not write " << vicifcFile.str()
+									   << " - IFC drawing is not added to the project";
+			Logger::instance().summary("Model", "IFC geometry file could not be written: " + vicifcFile.str());
+		}
+		else {
+			// create the nav-tree nodes for the individual IFC objects
+			drawing.syncObjectNodes(nextID);
+			drawing.updateParents();
 
-		// create the nav-tree nodes for the individual IFC objects
-		drawing.syncObjectNodes(nextID);
-		drawing.updateParents();
+			project.m_ifc.m_id = nextID++;
+			project.m_ifc.m_drawings.push_back(drawing);
 
-		project.m_ifc.m_id = nextID++;
-		project.m_ifc.m_drawings.push_back(drawing);
-
-		Logger::instance() << "IFC geometry handover: wrote " << vicifcFile.str()
-						   << " (" << m_ifcModel.m_objects.size() << " objects)";
+			Logger::instance() << "IFC geometry handover: wrote " << vicifcFile.str()
+							   << " (" << m_ifcModel.m_objects.size() << " objects)";
+		}
 	}
 
 	// Structured room-geometry post-processing: drop duplicate surfaces, repair

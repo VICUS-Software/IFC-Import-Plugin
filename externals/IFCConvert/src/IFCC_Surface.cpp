@@ -95,52 +95,23 @@ void Surface::set(int id, int elementId, const std::string& name, bool isVirtual
 	m_virtualSurface = isVirtual;
 }
 
+/*! Returns true if the given vectors are parallel or antiparallel (sine of the enclosed angle below eps).
+	Compares the cross product of the normalized vectors: the former component-wise ratio test failed for
+	normals with a (nearly) zero component, e.g. roof faces with normal (0, -0.77, 0.64).
+	\param antiParallel Is set to true if the vectors point in opposite directions
+*/
 static bool isCoLinear(const IBKMK::Vector3D& v1, const IBKMK::Vector3D& v2, bool &antiParallel, double eps) {
-	double k = 0;
 	antiParallel = false;
-	bool xZero = nearZero(v1.m_x, eps) && nearZero(v2.m_x, eps);
-	bool yZero = nearZero(v1.m_y, eps) && nearZero(v2.m_y, eps);
-	bool zZero = nearZero(v1.m_z, eps) && nearZero(v2.m_z, eps);
-	if( xZero) {
-		// vector on z-axis
-		if(yZero) {
-			antiParallel = (v1.m_z * v2.m_z) < 0;
-			return true;
-		}
-
-		// vector on y-axis
-		if(zZero) {
-			antiParallel = (v1.m_y * v2.m_y) < 0;
-			return true;
-		}
-
-		// vector on y-z plane
-		k = v1.m_y / v2.m_y;
-		antiParallel = k < 0;
-		return IBK::near_equal(k, v1.m_z / v2.m_z);
-	}
-	else {
-		k = v1.m_x / v2.m_x;
-		antiParallel = k < 0;
-
-		// vector on x-axis
-		if(yZero && zZero) {
-			antiParallel = (v1.m_x * v2.m_x) < 0;
-			return true;
-		}
-		// vector on x-z plane
-		if(yZero) {
-			return nearEqual(k, v1.m_z / v2.m_z, eps);
-		}
-
-		// vector on x-y plane
-		if(zZero) {
-			return nearEqual(k, v1.m_y / v2.m_y, eps);
-		}
-
-		// normal vector
-		return nearEqual(k, v1.m_y / v2.m_y, eps) && nearEqual(k, v1.m_z / v2.m_z, eps);
-	}
+	const double len1 = v1.magnitude();
+	const double len2 = v2.magnitude();
+	if(len1 < 1e-12 || len2 < 1e-12)
+		return false;
+	IBKMK::Vector3D n1 = v1;
+	n1 /= len1;
+	IBKMK::Vector3D n2 = v2;
+	n2 /= len2;
+	antiParallel = n1.scalarProduct(n2) < 0;
+	return n1.crossProduct(n2).magnitude() < eps;
 }
 
 double Surface::distanceToParallelPlane(const Surface& other, double eps) const {
@@ -384,6 +355,12 @@ Surface Surface::intersect(const Surface& other) const {
 	return Surface(result);
 }
 
+/*! Minimum area in [m2] of a triangular intersection polygon. Clipper paths are open, so a triangle has
+	3 points. Triangular intersections are needed (e.g. gable roof faces), but small triangles are mostly
+	slivers from nearly matching edges and must be dropped.
+*/
+static const double MIN_TRIANGLE_INTERSECTION_AREA = 0.01;
+
 Surface::IntersectionResult Surface::intersect2(const Surface& other) const {
 	// try to intersect both polygons
 	IFCC::IntersectionResult tmp = intersectPolygons2(m_polyVect, other.polygon(), m_planeNormal);
@@ -394,7 +371,10 @@ Surface::IntersectionResult Surface::intersect2(const Surface& other) const {
 	result.m_holesIntersectionChildCount = tmp.m_holesIntersectionChildCount;
 	for(size_t i=0; i<tmp.m_intersections.size(); ++i) {
 		const polygon3D_t& poly = tmp.m_intersections[i];
-		if(poly.size() > 3 && areaPolygon(poly) > 1e-4) {
+		if(poly.size() < 3)
+			continue;
+		const double area = areaPolygon(poly);
+		if(area > 1e-4 && (poly.size() > 3 || area > MIN_TRIANGLE_INTERSECTION_AREA)) {
 			Surface currentSurface(poly, tmp.m_holesIntersections[i]);
 			std::vector<Surface> simpleSurfaces = currentSurface.getSimplified();
 			for(size_t j=0; j<simpleSurfaces.size(); ++j) {
@@ -613,9 +593,9 @@ bool Surface::check(double epsilon) const {
 
 		if(!poly3D.isValid())
 			return false;
-
-		if(IBK::near_zero(poly3D.vertexes().front().m_x) || IBK::near_zero(poly3D.vertexes().front().m_y))
-			return false;
+		// No check of the coordinate values here: surfaces with a vertex on the x or y axis are valid
+		// (models at the project origin lost whole walls). Whether a polygon survives the VICUS XML
+		// round trip is checked with willSurviveXmlRoundTrip.
 	}
 	catch(IBK::Exception& e) {
 		return false;

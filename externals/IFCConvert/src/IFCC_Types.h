@@ -92,10 +92,30 @@ struct ConvertError {
 		m_objectID(id),
 		m_errorText(txt)
 	{}
+	/*! Error for an object of the IFC file, identified for the user by IFC class, name, entity tag and GlobalId.*/
+	ConvertError(ObjectType type, int id, std::string txt, std::string ifcClass, std::string name, int ifcTag,
+				 std::string guid) :
+		m_objectType(type),
+		m_objectID(id),
+		m_errorText(txt),
+		m_ifcClass(ifcClass),
+		m_name(name),
+		m_ifcTag(ifcTag),
+		m_guid(guid)
+	{}
 
 	ObjectType	m_objectType;
+	/*! Internal object id.*/
 	int			m_objectID;
 	std::string	m_errorText;
+	/*! IFC class of the object (e.g. IfcRoof), empty if unknown.*/
+	std::string	m_ifcClass;
+	/*! Name of the object in the IFC file.*/
+	std::string	m_name;
+	/*! IFC entity tag (#tag in the STEP file), -1 if unknown.*/
+	int			m_ifcTag = -1;
+	/*! IFC GlobalId of the object.*/
+	std::string	m_guid;
 };
 
 // some type definitions

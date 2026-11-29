@@ -26,20 +26,6 @@ static int debugOpeningId() {
 	return id;
 }
 
-/*! Unnormalized Newell normal of a polygon (orientation-sensitive). */
-static IBKMK::Vector3D newellNormal(const polygon3D_t& poly) {
-	IBKMK::Vector3D n(0,0,0);
-	const size_t cnt = poly.size();
-	for(size_t i=0; i<cnt; ++i) {
-		const IBKMK::Vector3D& a = poly[i];
-		const IBKMK::Vector3D& b = poly[(i+1)%cnt];
-		n.m_x += (a.m_y - b.m_y) * (a.m_z + b.m_z);
-		n.m_y += (a.m_z - b.m_z) * (a.m_x + b.m_x);
-		n.m_z += (a.m_x - b.m_x) * (a.m_y + b.m_y);
-	}
-	return n;
-}
-
 Building::Building(int id) :
 	EntityBase(id)
 {}
@@ -272,45 +258,6 @@ bool Building::updateStoreys(const objectShapeTypeVector_t& elementShapes,
 
 		const Space::OpeningMatchCandidate& bc = best->cand;
 		double elemArea = bc.openingElem ? bc.openingElem->openingArea() : 0.0;
-		bool primaryCommitted = false;
-		if(!hadSB && bc.area > 0.0) {
-			// Coverage sanity: if even the building-wide best candidate captures less
-			// than a third of the window/door area, every reachable surface merely
-			// grazes the opening (WSHH: 10m opening boxes passing through rooms whose
-			// facade SB has a hole where the window belongs). Committing the sliver
-			// glues the window onto an unrelated wall fragment — worse than leaving
-			// the opening unmatched and reporting it.
-			if(elemArea > 0.1 && bc.area < 0.30 * elemArea) {
-				Logger::instance().count("opening matching: cross-space sliver match skipped (<30% of element)");
-				Logger::instance().debug() << "Building::updateStoreys: SKIP sliver match opening id=" << op.m_id
-								   << " name='" << op.m_name << "' bestArea=" << bc.area
-								   << " elemArea=" << elemArea
-								   << " sb='" << bc.parentSB->m_name << "'";
-			}
-			else {
-				// The opening frequently spans several coplanar wall fragments of the
-				// winning space — commit ALL split pieces, not just the best fragment
-				// (a partial hole loses the rest of the window, user report).
-				std::vector<Space::OpeningMatchCandidate> allCands;
-				best->space->findBestOpeningMatch(op, buildingElements, convertOptions,
-												  best->ignoredFilter, best->fromCoplanar, &allCands);
-				std::vector<Space::OpeningMatchCandidate> pieces =
-						Space::collectSplitPieces(bc, allCands, convertOptions);
-				if(pieces.empty())
-					pieces.push_back(bc);
-				for(size_t pi=0; pi<pieces.size(); ++pi) {
-					best->space->commitOpeningMatch(op, pieces[pi], convertOptions);
-					if(pi > 0) {
-						Logger::instance().debug() << "Building::updateStoreys: SPLIT cross-commit opening id=" << op.m_id
-										   << " name='" << op.m_name << "' -> sb='" << pieces[pi].parentSB->m_name
-										   << "' area=" << pieces[pi].area;
-					}
-				}
-				if(best->counter)
-					++(*best->counter);
-				primaryCommitted = true;
-			}
-		}
 
 		// Multi-space commits: attach the opening in every FURTHER space it
 		// geometrically bounds. Gated much stricter than the primary commit — a
@@ -331,15 +278,6 @@ bool Building::updateStoreys(const objectShapeTypeVector_t& elementShapes,
 		// 'Gipsputz - 4'). Allow this much plane offset for the complement test;
 		// interior partitions parallel to the facade sit further back and stay out.
 		const double kMaxComplementPlaneOffset = 0.4;   // [m]
-		// NOTE: the primary commit already registered its SB(s) with the opening, so
-		// op.spaceBoundaries() covers them — do NOT add bc.mergedSurface again
-		// (double-counting inflated the complement area cap and silently dropped
-		// the neighbor-space pieces of storey-straddling stairwell windows).
-		std::vector<Surface> committedSides;
-		for(const auto& sb : op.spaceBoundaries()) {
-			if(sb)
-				committedSides.push_back(sb->surface());
-		}
 		// Relation of a further-space candidate to the already committed sides:
 		//  SR_None       — unrelated patch (phantom) -> skip
 		//  SR_Opposite   — other face of the same wall (interior door second side)
@@ -351,7 +289,8 @@ bool Building::updateStoreys(const objectShapeTypeVector_t& elementShapes,
 		//                  cover the window).
 		//  SR_Duplicate  — same plane, overlapping an existing side -> skip
 		enum SideRelation { SR_None, SR_Opposite, SR_Complement, SR_Duplicate };
-		auto sideRelation = [&](const Surface& cand, double candArea) -> SideRelation {
+		auto sideRelation = [&](const std::vector<Surface>& refs, const Surface& cand,
+								double candArea) -> SideRelation {
 			IBKMK::Vector3D nc = newellNormal(cand.polygon());
 			double ncLen = nc.magnitude();
 			if(ncLen < 1e-10)
@@ -360,7 +299,7 @@ bool Building::updateStoreys(const objectShapeTypeVector_t& elementShapes,
 			const double dc = nc.scalarProduct(cand.centroid());
 			SideRelation rel = SR_None;
 			bool overlapsCommitted = false;
-			for(const Surface& ref : committedSides) {
+			for(const Surface& ref : refs) {
 				IBKMK::Vector3D nr = newellNormal(ref.polygon());
 				double nrLen = nr.magnitude();
 				if(nrLen < 1e-10)
@@ -409,6 +348,85 @@ bool Building::updateStoreys(const objectShapeTypeVector_t& elementShapes,
 				return SR_Opposite;
 			return rel;
 		};
+
+		bool primaryCommitted = false;
+		bool jointCoverage = false;
+		if(!hadSB && bc.area > 0.0) {
+			// Coverage sanity: if even the building-wide best candidate captures less
+			// than a third of the window/door area, every reachable surface merely
+			// grazes the opening (WSHH: 10m opening boxes passing through rooms whose
+			// facade SB has a hole where the window belongs). Committing the sliver
+			// glues the window onto an unrelated wall fragment — worse than leaving
+			// the opening unmatched and reporting it.
+			//
+			// Exception — ribbon windows running along the facade across several rooms
+			// (Archicad 'Fenster-001', 10.8m x 2.2m over three rooms): each room's wall
+			// holds only a third of the window, but the per-room pieces lie in the SAME
+			// wall plane, side by side, and TOGETHER cover the window. The primary piece
+			// must sit at the element (trusted distance); the complement pass below then
+			// attaches the neighbor-room pieces.
+			const bool isSliver = elemArea > 0.1 && bc.area < 0.30 * elemArea;
+			if(isSliver && !noMultiSpace && !best->fromCoplanar && bc.dist <= kTrustedElemDist) {
+				std::vector<Surface> stripSides(1, bc.mergedSurface);
+				double stripArea = bc.area;
+				for(const SpaceCandidate& sc : perSpace) {
+					if(&sc == best || sc.fromCoplanar || !sc.cand.parentSB || sc.cand.area < 0.05)
+						continue;
+					if(sideRelation(stripSides, sc.cand.mergedSurface, sc.cand.area) != SR_Complement)
+						continue;
+					stripSides.push_back(sc.cand.mergedSurface);
+					stripArea += sc.cand.area;
+				}
+				jointCoverage = stripSides.size() > 1 && stripArea >= 0.7 * elemArea && stripArea <= 1.25 * elemArea;
+				if(op.m_id == debugOpeningId())
+					Logger::instance() << "  dbg-open: joint-coverage pieces=" << stripSides.size()
+									   << " area=" << stripArea << " elem=" << elemArea
+									   << " accepted=" << jointCoverage;
+				if(jointCoverage)
+					Logger::instance().count("opening matching: multi-room window (pieces jointly cover element)");
+			}
+			if(isSliver && !jointCoverage) {
+				Logger::instance().count("opening matching: cross-space sliver match skipped (<30% of element)");
+				Logger::instance().debug() << "Building::updateStoreys: SKIP sliver match opening id=" << op.m_id
+								   << " name='" << op.m_name << "' bestArea=" << bc.area
+								   << " elemArea=" << elemArea
+								   << " sb='" << bc.parentSB->m_name << "'";
+			}
+			else {
+				// The opening frequently spans several coplanar wall fragments of the
+				// winning space — commit ALL split pieces, not just the best fragment
+				// (a partial hole loses the rest of the window, user report).
+				std::vector<Space::OpeningMatchCandidate> allCands;
+				best->space->findBestOpeningMatch(op, buildingElements, convertOptions,
+												  best->ignoredFilter, best->fromCoplanar, &allCands);
+				std::vector<Space::OpeningMatchCandidate> pieces =
+						Space::collectSplitPieces(bc, allCands, convertOptions);
+				if(pieces.empty())
+					pieces.push_back(bc);
+				for(size_t pi=0; pi<pieces.size(); ++pi) {
+					best->space->commitOpeningMatch(op, pieces[pi], convertOptions);
+					if(pi > 0) {
+						Logger::instance().debug() << "Building::updateStoreys: SPLIT cross-commit opening id=" << op.m_id
+										   << " name='" << op.m_name << "' -> sb='" << pieces[pi].parentSB->m_name
+										   << "' area=" << pieces[pi].area;
+					}
+				}
+				if(best->counter)
+					++(*best->counter);
+				primaryCommitted = true;
+			}
+		}
+
+		// Further-space commits (see sideRelation above).
+		// NOTE: the primary commit already registered its SB(s) with the opening, so
+		// op.spaceBoundaries() covers them — do NOT add bc.mergedSurface again
+		// (double-counting inflated the complement area cap and silently dropped
+		// the neighbor-space pieces of storey-straddling stairwell windows).
+		std::vector<Surface> committedSides;
+		for(const auto& sb : op.spaceBoundaries()) {
+			if(sb)
+				committedSides.push_back(sb->surface());
+		}
 		// Trust anchor: mirroring a wrong primary onto the wall's other face doubles the
 		// damage (WSHH box openings glued to an interior partition get a second copy in
 		// the room behind it). Openings without any per-space attachment only receive
@@ -436,7 +454,7 @@ bool Building::updateStoreys(const objectShapeTypeVector_t& elementShapes,
 				for(const Space::OpeningMatchCandidate& cc : allCands) {
 					if(!cc.parentSB || cc.area < 0.05)
 						continue;
-					SideRelation ccRel = sideRelation(cc.mergedSurface, cc.area);
+					SideRelation ccRel = sideRelation(committedSides, cc.mergedSurface, cc.area);
 					if(op.m_id == debugOpeningId())
 						Logger::instance() << "  dbg-open: complement-check space='" << sc.space->m_name
 										   << "' sb='" << cc.parentSB->m_name << "' area=" << cc.area
@@ -463,7 +481,7 @@ bool Building::updateStoreys(const objectShapeTypeVector_t& elementShapes,
 									   << " rel=complement";
 				}
 			}
-			const SideRelation rel = sideRelation(sc.cand.mergedSurface, sc.cand.area);
+			const SideRelation rel = sideRelation(committedSides, sc.cand.mergedSurface, sc.cand.area);
 			if(rel != SR_Opposite) {
 				if(op.m_id == debugOpeningId())
 					Logger::instance() << "  dbg-open: MULTI-SPACE reject (rel=" << int(rel) << ") space='"
@@ -499,6 +517,18 @@ bool Building::updateStoreys(const objectShapeTypeVector_t& elementShapes,
 							   << " name='" << op.m_name << "' space='" << sc.space->m_name << "'"
 							   << " sb='" << sc.cand.parentSB->m_name << "' area=" << sc.cand.area
 							   << " dist=" << sc.cand.dist << " rel=" << (rel == SR_Complement ? "complement" : "opposite");
+		}
+		// A multi-room window was committed on the assumption that the complement pass
+		// attaches its neighbor-room pieces — report it when they didn't come together
+		// (only the sliver-sized primary piece would then represent the window).
+		if(jointCoverage) {
+			double committedArea = 0.0;
+			for(const Surface& side : committedSides)
+				committedArea += side.area();
+			if(committedArea < 0.7 * elemArea)
+				Logger::instance().warning() << "multi-room window only partially attached: opening id=" << op.m_id
+											 << " name='" << op.m_name << "' attached=" << committedArea
+											 << " m2 of " << elemArea << " m2";
 		}
 	}
 	Logger::instance() << "Building::updateStoreys: cross-space fallback matched "
@@ -624,7 +654,7 @@ TiXmlElement * Building::writeXML(TiXmlElement * parent, const ConvertOptions& c
 
 	e->SetAttribute("id", IBK::val2string<unsigned int>(m_id));
 	if (!m_name.empty())
-		e->SetAttribute("displayName", m_name + "_" + std::to_string(m_ifcId));
+		e->SetAttribute("displayName", m_name);
 //	e->SetAttribute("visible", IBK::val2string<bool>(true));
 
 	if(!m_storeys.empty()) {
@@ -642,7 +672,7 @@ VICUS::Building Building::getVicusObject(const ConvertOptions& options) const {
 	VICUS::Building res;
 	res.m_id = m_id;
 	if(!m_name.empty())
-		res.m_displayName = QString::fromStdString(m_name + "_" + std::to_string(m_ifcId));
+		res.m_displayName = QString::fromStdString(m_name);
 	res.m_ifcGUID = m_guid;
 	for(const auto& storey : m_storeys) {
 		res.m_buildingLevels.emplace_back(storey->getVicusObject(options));

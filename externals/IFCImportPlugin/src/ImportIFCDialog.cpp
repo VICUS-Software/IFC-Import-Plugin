@@ -300,6 +300,14 @@ void ImportIFCDialog::setText() {
 		else
 			text << tr("<font color=\"#FF0000\">Conversion errors:</font>");
 		for(const auto& err : errors) {
+			// objects of the IFC file are named by IFC class, name, entity tag and GlobalId (internal ids mean
+			// nothing to the user)
+			if(err.m_ifcTag >= 0) {
+				text << tr("%1: %2 '%3' (#%4, GlobalId %5)").arg(QString::fromStdString(err.m_errorText))
+						.arg(QString::fromStdString(err.m_ifcClass)).arg(QString::fromStdString(err.m_name))
+						.arg(err.m_ifcTag).arg(QString::fromStdString(err.m_guid));
+				continue;
+			}
 			text << tr("%1 for object '%2' with id: %3").arg(QString::fromStdString(err.m_errorText))
 					.arg(QString::fromStdString(IFCC::objectTypeToString(err.m_objectType))).arg(err.m_objectID);
 		}
@@ -524,13 +532,15 @@ void ImportIFCDialog::initConvertOptions() {
 	ui->radioButtonScenarioSB->setEnabled(hasSpaceBoundaries);
 	if(hasSpaceBoundaries) {
 		ui->radioButtonScenarioSB->setText(tr("Use IFC Space Boundaries (%1 found)").arg(sbCount));
-		setScenario(CS_UseSpaceBoundaries);
 	}
 	else {
 		ui->radioButtonScenarioSB->setText(tr("Use IFC Space Boundaries (not available)"));
 		ui->radioButtonScenarioSB->setToolTip(tr("No space boundaries found in the IFC file"));
-		setScenario(CS_MediumMatching);
 	}
+	// Medium matching is the standard approach, also for files with space boundaries: exported space
+	// boundaries are often incomplete or not linked to building elements (surfaces end up as 'Missing').
+	// The space boundary scenario stays available as an explicit choice.
+	setScenario(CS_MediumMatching);
 
 	ui->doubleSpinBoxMatchConstructionFactor->setValue(m_reader->convertOptions().m_distanceFactor);
 	ui->doubleSpinBoxMatchOpeningDistance->setValue(m_reader->convertOptions().m_openingDistance);

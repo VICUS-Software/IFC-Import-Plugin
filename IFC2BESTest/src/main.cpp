@@ -53,14 +53,19 @@ static SVImportPluginInterface * loadIFCPlugin(const QString & binDir) {
 								 "Input IFC file (.ifc).", "ifcFile");
 	QCommandLineOption outputOpt(QStringList() << "o" << "output",
 								  "Output VICUS file (.vicus).", "vicusFile");
+	// Standard approach (same as the import dialog): medium matching, i.e. space boundaries are synthesized
+	// by matching each space surface with its highest-priority construction. IFC space boundaries are opt-in.
+	QCommandLineOption sbOpt("space-boundaries",
+							 "Reuse IfcRelSpaceBoundary from the file instead of construction matching (default: off).");
 	QCommandLineOption noSBOpt("no-space-boundaries",
-							   "Disable IfcRelSpaceBoundary reuse; synthesize boundaries via construction matching.");
+							   "Synthesize space boundaries via construction matching (default, kept for compatibility).");
 	QCommandLineOption noShadingOpt("no-shading",
 									"Disable shading export (construction/similar/opening).");
 	QCommandLineOption pluginDirOpt("plugin-dir",
 									"Override plugin search directory.", "dir");
 	parser.addOption(inputOpt);
 	parser.addOption(outputOpt);
+	parser.addOption(sbOpt);
 	parser.addOption(noSBOpt);
 	parser.addOption(noShadingOpt);
 	parser.addOption(pluginDirOpt);
@@ -98,7 +103,7 @@ static SVImportPluginInterface * loadIFCPlugin(const QString & binDir) {
 							  Q_RETURN_ARG(bool, ok),
 							  Q_ARG(QString, ifcPath),
 							  Q_ARG(QString, vicusPath),
-							  Q_ARG(bool, !parser.isSet(noSBOpt)),
+							  Q_ARG(bool, parser.isSet(sbOpt) && !parser.isSet(noSBOpt)),
 							  Q_ARG(bool, !parser.isSet(noShadingOpt)));
 
 	std::cout << "[CLI] " << (ok ? "OK" : "FAILED") << " : "

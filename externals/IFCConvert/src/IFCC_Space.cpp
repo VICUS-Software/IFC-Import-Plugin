@@ -17,6 +17,7 @@
 
 #include <IBK_math.h>
 #include <IBK_FormatString.h>
+#include <IBK_StringUtils.h>
 
 #include <IBKMK_3DCalculations.h>
 
@@ -212,20 +213,6 @@ static bool hasNonAdjacentDuplicateVertex(const polygon3D_t& poly, double eps = 
 		}
 	}
 	return false;
-}
-
-/*! Unnormalized Newell normal of a polygon (orientation-sensitive). */
-static IBKMK::Vector3D newellNormal(const polygon3D_t& poly) {
-	IBKMK::Vector3D n(0,0,0);
-	const size_t cnt = poly.size();
-	for(size_t i=0; i<cnt; ++i) {
-		const IBKMK::Vector3D& a = poly[i];
-		const IBKMK::Vector3D& b = poly[(i+1)%cnt];
-		n.m_x += (a.m_y - b.m_y) * (a.m_z + b.m_z);
-		n.m_y += (a.m_z - b.m_z) * (a.m_x + b.m_x);
-		n.m_z += (a.m_x - b.m_x) * (a.m_y + b.m_y);
-	}
-	return n;
 }
 
 /*! Return the surface with its winding aligned to the given reference normal
@@ -2419,14 +2406,36 @@ static bool surfaceLiesOnSurfaces(const Surface& surf, const std::vector<Surface
 	return false;
 }
 
+/*! Returns the rotation part of the given placement matrix.*/
+static carve::math::Matrix rotationOfPlacement(const carve::math::Matrix& placement) {
+	const carve::geom::vector<3> translation = placement * carve::geom::VECTOR(0.0, 0.0, 0.0);
+	return carve::math::Matrix::TRANS(-translation) * placement;
+}
+
+/*! Returns true if the given rotation matrix contains a rotation.*/
+static bool isRotation(const carve::math::Matrix& rotation) {
+	const carve::geom::vector<3> xDir = rotation * carve::geom::VECTOR(1.0, 0.0, 0.0);
+	const carve::geom::vector<3> yDir = rotation * carve::geom::VECTOR(0.0, 1.0, 0.0);
+	return xDir.x <= 1.0 - 1e-6 || yDir.y <= 1.0 - 1e-6;
+}
+
+void Space::repairRotatedSpaceBody(const objectShapeTypeVector_t& shapes,
+								   const BuildingElementsCollector& buildingElements,
+								   shared_ptr<UnitConverter>& unit_converter,
+								   std::vector<ConvertError>& errors,
+								   const ConvertOptions& convertOptions) {
+	if(m_spaceBoundaries.empty() || !isRotation(rotationOfPlacement(m_transformMatrix)))
+		return;
+	// the IFC space boundaries are only references here, finalizeConstructionSpaceBoundaries replaces them
+	evaluateSpaceBoundaryTypes(shapes, buildingElements, convertOptions);
+	repairRotatedLocalCoordinates(buildingElements, unit_converter, errors);
+}
+
 void Space::repairRotatedLocalCoordinates(const BuildingElementsCollector& buildingElements,
 										  shared_ptr<UnitConverter>& unit_converter, std::vector<ConvertError>& errors) {
 	// rotation part of the space placement
-	const carve::geom::vector<3> translation = m_transformMatrix * carve::geom::VECTOR(0.0, 0.0, 0.0);
-	const carve::math::Matrix rotation = carve::math::Matrix::TRANS(-translation) * m_transformMatrix;
-	const carve::geom::vector<3> xDir = rotation * carve::geom::VECTOR(1.0, 0.0, 0.0);
-	const carve::geom::vector<3> yDir = rotation * carve::geom::VECTOR(0.0, 1.0, 0.0);
-	if(xDir.x > 1.0 - 1e-6 && yDir.y > 1.0 - 1e-6)
+	const carve::math::Matrix rotation = rotationOfPlacement(m_transformMatrix);
+	if(!isRotation(rotation))
 		return;
 	carve::math::Matrix rotationInv;
 	if(!GeomUtils::computeInverse(rotation, rotationInv))
@@ -3655,13 +3664,24 @@ bool Space::isIntersected(const Space& other, const ConvertOptions& convertOptio
 	return false;
 }
 
+std::string Space::displayName() const {
+	const std::string name = IBK::trim_copy(m_name);
+	const std::string longName = IBK::trim_copy(m_longName);
+	if(name.empty())
+		return longName;
+	if(longName.empty() || longName == name)
+		return name;
+	// long name already starts with the name as a whole word (e.g. Name "1.01", LongName "1.01 Büro"); a mere
+	// substring is not enough (Name "1", LongName "Raum 12" would lose the room number)
+	if(longName.compare(0, name.size(), name) == 0 && longName[name.size()] == ' ')
+		return longName;
+	return name + " " + longName;
+}
+
 VICUS::Room Space::getVicusObject(const ConvertOptions& options) const {
 	VICUS::Room vroom;
 	vroom.m_id = m_id;
-	if(!m_longName.empty())
-		vroom.m_displayName = QString::fromStdString(m_longName + "_" + std::to_string(m_ifcId));
-	else if(!m_name.empty())
-		vroom.m_displayName = QString::fromStdString(m_name + "_" + std::to_string(m_ifcId));
+	vroom.m_displayName = QString::fromStdString(displayName());
 	vroom.m_ifcGUID = m_guid;
 
 	std::vector<VICUS::Surface> surfaces;
@@ -3684,10 +3704,9 @@ TiXmlElement * Space::writeXML(TiXmlElement * parent, const ConvertOptions& conv
 	parent->LinkEndChild(e);
 
 	e->SetAttribute("id", IBK::val2string<unsigned int>(m_id));
-	if (!m_longName.empty())
-		e->SetAttribute("displayName", m_longName + "_" + std::to_string(m_ifcId));
-	else if (!m_name.empty())
-		e->SetAttribute("displayName", m_name + "_" + std::to_string(m_ifcId));
+	const std::string name = displayName();
+	if (!name.empty())
+		e->SetAttribute("displayName", name);
 //	e->SetAttribute("visible", IBK::val2string<bool>(true));
 
 	bool sbsReady = false;

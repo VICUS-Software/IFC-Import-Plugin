@@ -152,6 +152,11 @@ bool nearEqual(const IBKMK::Vector3D& v1, const IBKMK::Vector3D& v2, double eps)
 /*! Return the area of the given polygon.*/
 double areaPolygon(const std::vector<IBKMK::Vector3D>& poly);
 
+/*! Unnormalized Newell normal of a polygon (orientation-sensitive) over all cyclic edges.
+	Its magnitude is twice the polygon area [m2]; near zero for degenerate or folded rings.
+*/
+IBKMK::Vector3D newellNormal(const std::vector<IBKMK::Vector3D>& poly);
+
 /*! Return the signed area of the given polygon.
 	The sign represents the rotation type.
 */

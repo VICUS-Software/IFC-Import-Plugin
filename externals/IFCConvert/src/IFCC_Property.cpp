@@ -264,12 +264,12 @@ bool setBoundedProp(shared_ptr<IFC4X3::IfcPropertyBoundedValue> boundedValue, Pr
 		hasOne = true;
 	}
 	shared_ptr<T> valueDown = dynamic_pointer_cast<T>(boundedValue->m_LowerBoundValue);
-	if(valueUp) {
+	if(valueDown) {
 		prop.m_boundedValue.m_lowerBound = valueDown->m_value;
 		hasOne = true;
 	}
 	shared_ptr<T> valueSet = dynamic_pointer_cast<T>(boundedValue->m_SetPointValue);
-	if(valueUp) {
+	if(valueSet) {
 		prop.m_boundedValue.m_setPoint = valueSet->m_value;
 		hasOne = true;
 	}
@@ -598,9 +598,8 @@ void getMaterialProperties(const shared_ptr<IFC4X3::IfcMaterial>& mat, std::map<
 					Property prop;
 					prop.m_name = name;
 					getProperty(property,pset_name, prop);
-					std::map<std::string, Property> inner;
-					inner.insert(std::make_pair(name, prop));
-					propItem.insert(std::make_pair(pset_name, inner));
+					// add to the property set (insert of the whole set would keep only its first property)
+					propItem[pset_name].emplace(name, prop);
 				}
 			}
 		}
@@ -620,9 +619,8 @@ void getSpaceProperties(const shared_ptr<IFC4X3::IfcSpace>& space, std::map<std:
 					for(const auto& quantity : quantitySet->m_Quantities) {
 						Property prop;
 						getQuantity(quantity, pset_name, prop);
-						std::map<std::string, Property> inner;
-						inner.insert(std::make_pair(prop.m_name, prop));
-						propItem.insert(std::make_pair(pset_name, inner));
+						// add to the property set (insert of the whole set would keep only its first property)
+						propItem[pset_name].emplace(prop.m_name, prop);
 					}
 				}
 				shared_ptr<IFC4X3::IfcPropertySet> propertySet = dynamic_pointer_cast<IFC4X3::IfcPropertySet>(propertySetDefinition);
@@ -634,9 +632,8 @@ void getSpaceProperties(const shared_ptr<IFC4X3::IfcSpace>& space, std::map<std:
 							Property prop;
 							prop.m_name = name;
 							getProperty(property,pset_name, prop);
-							std::map<std::string, Property> inner;
-							inner.insert(std::make_pair(name, prop));
-							propItem.insert(std::make_pair(pset_name, inner));
+							// add to the property set (insert of the whole set would keep only its first property)
+							propItem[pset_name].emplace(name, prop);
 						}
 					}
 				}
@@ -654,9 +651,8 @@ void getSpaceProperties(const shared_ptr<IFC4X3::IfcSpace>& space, std::map<std:
 						for(const auto& quantity : quantitySet->m_Quantities) {
 							Property prop;
 							getQuantity(quantity, pset_name, prop);
-							std::map<std::string, Property> inner;
-							inner.insert(std::make_pair(prop.m_name, prop));
-							propItem.insert(std::make_pair(pset_name, inner));
+							// add to the property set (insert of the whole set would keep only its first property)
+							propItem[pset_name].emplace(prop.m_name, prop);
 						}
 					}
 					shared_ptr<IFC4X3::IfcPropertySet> propertySet = dynamic_pointer_cast<IFC4X3::IfcPropertySet>(propertySetDefinition);
@@ -668,9 +664,8 @@ void getSpaceProperties(const shared_ptr<IFC4X3::IfcSpace>& space, std::map<std:
 								Property prop;
 								prop.m_name = name;
 								getProperty(property,pset_name, prop);
-								std::map<std::string, Property> inner;
-								inner.insert(std::make_pair(name, prop));
-								propItem.insert(std::make_pair(pset_name, inner));
+								// add to the property set (insert of the whole set would keep only its first property)
+								propItem[pset_name].emplace(name, prop);
 							}
 						}
 					}

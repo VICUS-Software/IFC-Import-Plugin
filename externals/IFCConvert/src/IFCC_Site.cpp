@@ -1,5 +1,9 @@
 #include "IFCC_Site.h"
 
+#include <set>
+
+#include <QCoreApplication>
+
 #include <ifcpp/IFC4X3/include/IfcRelAggregates.h>
 #include <ifcpp/IFC4X3/include/IfcGloballyUniqueId.h>
 #include <ifcpp/IFC4X3/include/IfcObjectDefinition.h>
@@ -217,10 +221,50 @@ const SpaceBoundary* Site::spaceBoundaryWithId(int id) const {
 //}
 
 
-void Site::addToVicusProject(VICUS::Project* project, const ConvertOptions& options) const {
-	for(const auto& building : m_buildings) {
-		project->m_buildings.emplace_back(building->getVicusObject(options));
+/*! Makes the display names of the given objects unique: empty names get \a fallback, the second and further
+	objects with the same name get the suffix " (2)", " (3)" ... The first object keeps its plain name.
+	IFC names are often not unique (e.g. several rooms "Flur" in one level), IFC ids are not used as suffix
+	because they mean nothing to the user (the IFC GlobalId is kept in m_ifcGUID).
+*/
+template<typename T>
+static void makeDisplayNamesUnique(std::vector<T>& objects, const QString& fallback) {
+	// real names are reserved, so that generated names (fallback, suffixes) never collide with them
+	std::set<QString> reserved;
+	for(const T& obj : objects) {
+		const QString name = obj.m_displayName.trimmed();
+		if(!name.isEmpty())
+			reserved.insert(name);
 	}
+	std::set<QString> assigned;
+	for(T& obj : objects) {
+		QString name = obj.m_displayName.trimmed();
+		const bool hasName = !name.isEmpty();
+		if(!hasName)
+			name = fallback;
+		if(assigned.count(name) || (!hasName && reserved.count(name))) {
+			const QString base = name;
+			int k = 2;
+			do {
+				name = QString("%1 (%2)").arg(base).arg(k++);
+			} while(assigned.count(name) || reserved.count(name));
+		}
+		obj.m_displayName = name;
+		assigned.insert(name);
+	}
+}
+
+void Site::addToVicusProject(VICUS::Project* project, const ConvertOptions& options) const {
+	std::vector<VICUS::Building> buildings;
+	for(const auto& building : m_buildings) {
+		buildings.emplace_back(building->getVicusObject(options));
+	}
+	makeDisplayNamesUnique(buildings, QCoreApplication::translate("IFCC::Site", "Building"));
+	for(VICUS::Building& building : buildings) {
+		makeDisplayNamesUnique(building.m_buildingLevels, QCoreApplication::translate("IFCC::Site", "Level"));
+		for(VICUS::BuildingLevel& level : building.m_buildingLevels)
+			makeDisplayNamesUnique(level.m_rooms, QCoreApplication::translate("IFCC::Site", "Room"));
+	}
+	project->m_buildings.insert(project->m_buildings.end(), buildings.begin(), buildings.end());
 }
 
 TiXmlElement * Site::writeXML(TiXmlElement * parent, const ConvertOptions& convertOptions) const {

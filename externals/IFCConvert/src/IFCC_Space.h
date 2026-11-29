@@ -141,6 +141,23 @@ public:
 							   std::vector<ConvertError>& errors,
 							   const ConvertOptions& convertOptions);
 
+	/*! Repairs a rotated space body (see repairRotatedLocalCoordinates) for spaces which get their space boundaries
+		from construction matching. The matching works on the space body, so it must be called before
+		createConstructionSpaceBoundaries. The IFC space boundaries are only used as reference.
+		Does nothing if the space has no IFC space boundaries or its placement is not rotated.
+		Must not be called in parallel for different spaces (fills lazy caches of the building element surfaces).
+		\param shapes Shape data of all building elements
+		\param buildingElements Collector of all building elements
+		\param unit_converter Unit converter from geometry converter
+		\param errors Vector of errors while conversion
+		\param convertOptions Options for conversion
+	*/
+	void repairRotatedSpaceBody(const objectShapeTypeVector_t& shapes,
+								const BuildingElementsCollector& buildingElements,
+								shared_ptr<UnitConverter>& unit_converter,
+								std::vector<ConvertError>& errors,
+								const ConvertOptions& convertOptions);
+
 	/*! Phase 1: Create construction space boundaries (thread-safe, no shared mutable state).
 		Can be called in parallel for different spaces.
 		\param buildingElements Collector of all building elements (read-only).
@@ -297,6 +314,12 @@ public:
 
 	/*! Check if the current space is intersected to the other one.*/
 	bool isIntersected(const Space& other, const ConvertOptions& convertOptions) const;
+
+	/*! Name of the room in VICUS: IFC Name (usually the room number) followed by LongName (usage),
+		e.g. "1.01 Büro". If only one of both is given (or LongName already contains Name) only this one is used.
+		Can be empty. Names are made unique within a level in Site::addToVicusProject.
+	*/
+	std::string displayName() const;
 
 	/*! Create a VICUS::Room from this space.
 		The returned object contains all surfaces from space boundaries.

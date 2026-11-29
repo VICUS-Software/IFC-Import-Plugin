@@ -374,6 +374,11 @@
         <translation>%1 für Objekt '%2' mit ID: %3</translation>
     </message>
     <message>
+        <location filename="../../src/ImportIFCDialog.cpp" line="306"/>
+        <source>%1: %2 &apos;%3&apos; (#%4, GlobalId %5)</source>
+        <translation>%1: %2 &apos;%3&apos; (#%4, GlobalId %5)</translation>
+    </message>
+    <message>
         <location filename="../../src/ImportIFCDialog.cpp" line="310"/>
         <source>Converting was successful.</source>
         <translation>Konvertierung war erfolgreich.</translation>

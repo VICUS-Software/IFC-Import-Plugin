@@ -111,6 +111,11 @@ bool BuildingElement::set(std::shared_ptr<IFC4X3::IfcElement> ifcElement, Buildi
 	m_name = label2s(ifcElement->m_Name);
 	if(const char* cn = IFC4X3::EntityFactory::getStringForClassID(ifcElement->classID()))
 		m_ifcClassName = cn;
+	for(const auto& relAgg : ifcElement->m_IsDecomposedBy_inverse) {
+		shared_ptr<IFC4X3::IfcRelAggregates> agg = relAgg.lock();
+		if(agg != nullptr && !agg->m_RelatedObjects.empty())
+			m_isDecomposed = true;
+	}
 	for(const auto& relop : ifcElement->m_HasOpenings_inverse) {
 		if(relop.lock()->m_RelatedOpeningElement)
 			m_containedOpeningsOriginal.push_back(relop.lock()->m_RelatedOpeningElement);
@@ -136,9 +141,8 @@ bool BuildingElement::set(std::shared_ptr<IFC4X3::IfcElement> ifcElement, Buildi
 							Property prop;
 							prop.m_name = name;
 							getProperty(property,pset_name, prop);
-							std::map<std::string, Property> inner;
-							inner.insert(std::make_pair(name, prop));
-							m_propertyMap.insert(std::make_pair(pset_name, inner));
+							// add to the property set (insert of the whole set would keep only its first property)
+							m_propertyMap[pset_name].emplace(name, prop);
 						}
 					}
 				}
@@ -1372,8 +1376,29 @@ void BuildingElement::appendMeshWithOpenings(const std::map<int, const Opening*>
 	// per face: an opening solid has ~6 faces that would all clip onto the same wall
 	// face, so we stop after the first of its surfaces that fits (one hole per
 	// face/opening pair).
+	// Opening solid reaching the face plane: within this distance it counts as touching [m].
+	const double kOpeningPlaneTol = 0.01;
+	// Total area of all holes and subsurfaces of a surface in [m2].
+	auto subSurfaceArea = [](const Surface& surf) -> double {
+		double a = 0.0;
+		for(const SubSurface& ss : surf.holes())
+			a += std::fabs(areaSignedPolygon(ss.polygon()));
+		for(const SubSurface& ss : surf.subSurfaces())
+			a += std::fabs(areaSignedPolygon(ss.polygon()));
+		return a;
+	};
 	for(const Surface& s : m_surfaces) {
 		Surface probe = s;
+		// Face plane (Newell normal + vertex) — addSubSurface() only clips in the face's
+		// plane and never checks how far away the opening face lies, so the opening box's
+		// top face (window head) would be projected onto the PARALLEL wall top face
+		// metres above and punch a notch into the end face (Archicad 'Tittmannstrasse').
+		const std::vector<IBKMK::Vector3D>& sp = s.polygon();
+		IBKMK::Vector3D faceN = newellNormal(sp);
+		const bool facePlaneValid = !sp.empty() && faceN.magnitude() > 1e-9;
+		if(facePlaneValid)
+			faceN.normalize();
+		const double faceArea = areaPolygon(sp);
 		for(int opId : m_containedOpenings) {
 			std::map<int, const Opening*>::const_iterator it = openingById.find(opId);
 			if(it == openingById.end() || it->second == nullptr)
@@ -1382,9 +1407,48 @@ void BuildingElement::appendMeshWithOpenings(const std::map<int, const Opening*>
 			// prefer the precise opening∩element geometry over the raw (oversized) solid
 			const std::vector<Surface>& opSurfaces =
 					!op->surfacesCSGElement().empty() ? op->surfacesCSGElement() : op->surfaces();
+			// Only cut faces whose plane the opening solid actually reaches: vertices on both
+			// sides (raw solid passing through the wall) or touching it (opening∩element
+			// solid ends exactly on the wall faces). Solids entirely on one side of the plane
+			// (window head below the wall top face) don't perforate this face.
+			// NOTE: the carve ring orientation is not reliably outward (FZK wall faces), so
+			// the material side of the face can't be used here.
+			// The extent is taken from the RAW opening solid plus the CSG faces — the
+			// opening∩element set is no closed solid (FZK: only the inner wall face piece),
+			// it alone would miss the outer wall face.
+			if(facePlaneValid) {
+				double dMin = 1e30, dMax = -1e30;
+				for(const std::vector<Surface>* surfSet : {&op->surfaces(), &op->surfacesCSGElement()}) {
+					for(const Surface& os : *surfSet) {
+						for(const IBKMK::Vector3D& v : os.polygon()) {
+							const double d = faceN.scalarProduct(v - sp.front());
+							dMin = std::min(dMin, d);
+							dMax = std::max(dMax, d);
+						}
+					}
+				}
+				if(dMin > kOpeningPlaneTol || dMax < -kOpeningPlaneTol) {
+					Logger::instance().count("mesh faces: opening not reaching face plane (no hole)");
+					if(Logger::instance().enabled(Logger::L_Debug))
+						Logger::instance().debug() << "meshFace elem='" << m_name << "' surf=" << s.id()
+							<< " opening id=" << op->m_id << " not reaching plane: d=[" << dMin << "," << dMax
+							<< "] csg=" << !op->surfacesCSGElement().empty();
+					continue;
+				}
+			}
 			for(const Surface& os : opSurfaces) {
-				if(probe.addSubSurface(os))
-					break;	// one hole per face/opening pair
+				Surface trial = probe;
+				if(!trial.addSubSurface(os))
+					continue;
+				// Reveal guard: a hole covering (nearly) the whole face erases it. That's the
+				// reveal (sill/head/jamb) face of a wall whose body already has the opening cut
+				// out — the coplanar opening face covers it completely (Archicad walls).
+				if(faceArea > 0.0 && subSurfaceArea(trial) - subSurfaceArea(probe) >= 0.95 * faceArea) {
+					Logger::instance().count("mesh faces: hole covering whole face skipped (reveal)");
+					break;
+				}
+				probe = trial;
+				break;	// one hole per face/opening pair
 			}
 		}
 
@@ -1410,14 +1474,7 @@ void BuildingElement::appendMeshWithOpenings(const std::map<int, const Opening*>
 		{
 			const std::vector<IBKMK::Vector3D>& pv = probe.polygon();
 			// Newell normal — near-zero magnitude means the ring folds back on itself
-			IBKMK::Vector3D nrm(0,0,0);
-			for(size_t i = 0, n = pv.size(); i < n; ++i) {
-				const IBKMK::Vector3D& a = pv[i];
-				const IBKMK::Vector3D& b = pv[(i+1) % n];
-				nrm.m_x += (a.m_y - b.m_y) * (a.m_z + b.m_z);
-				nrm.m_y += (a.m_z - b.m_z) * (a.m_x + b.m_x);
-				nrm.m_z += (a.m_x - b.m_x) * (a.m_y + b.m_y);
-			}
+			IBKMK::Vector3D nrm = newellNormal(pv);
 			const double nrmMag = nrm.magnitude();
 			if(nrmMag < 1e-9) {
 				facePinched = true;
@@ -1595,17 +1652,7 @@ void BuildingElement::appendMeshWithOpenings(const std::map<int, const Opening*>
 				// winding and thereby loses the original carve orientation — realign:
 				// reference is the Newell normal of the original (carve-ordered) ring;
 				// if the first triangle disagrees, flip all triangles of this face.
-				IBKMK::Vector3D outward(0,0,0);
-				{
-					const std::vector<IBKMK::Vector3D>& pvf = face.polygon();
-					for(size_t i = 0, n2 = pvf.size(); i < n2; ++i) {
-						const IBKMK::Vector3D& a = pvf[i];
-						const IBKMK::Vector3D& b = pvf[(i+1) % n2];
-						outward.m_x += (a.m_y - b.m_y) * (a.m_z + b.m_z);
-						outward.m_y += (a.m_z - b.m_z) * (a.m_x + b.m_x);
-						outward.m_z += (a.m_x - b.m_x) * (a.m_y + b.m_y);
-					}
-				}
+				IBKMK::Vector3D outward = newellNormal(face.polygon());
 				bool flip = false;
 				IBKMK::Vector3D n = vsurf.geometry().normal();
 				if(outward.magnitudeSquared() > 1e-18) {

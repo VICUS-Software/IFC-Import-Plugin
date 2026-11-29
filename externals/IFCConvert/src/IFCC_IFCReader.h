@@ -28,6 +28,11 @@
 #include "IFCC_BuildingElementsCollector.h"
 #include "IFCC_RoomHealer.h"
 
+namespace IFC4X3 {
+class IfcArbitraryProfileDefWithVoids;
+class IfcCurve;
+}
+
 namespace IFCC {
 
 class ProgressHandler;
@@ -258,6 +263,8 @@ private:
 		(IfcArbitraryProfileDefWithVoids) if columns are not selected as elements for
 		space boundaries. Otherwise the room shell contains the column mantles and floor/ceiling
 		faces with holes, which can't be exported as closed VICUS rooms.
+		The function modifies the parsed IFC model. It first restores the voids removed by a previous
+		call, so a second convert() with columns selected sees the original profiles again.
 		Must be called before geometry conversion.*/
 	void fillColumnVoidsInSpaces();
 
@@ -312,6 +319,10 @@ private:
 	VicIFC::Model										m_ifcModel;
 	/*! Vector of errors while converting.*/
 	std::vector<ConvertError>							m_convertErrors;
+	/*! Original inner curves of all IfcSpace profiles changed by fillColumnVoidsInSpaces().
+		Used to restore the parsed model before the next convert(). Cleared when a new file is read.*/
+	std::vector<std::pair<std::shared_ptr<IFC4X3::IfcArbitraryProfileDefWithVoids>,
+						  std::vector<std::shared_ptr<IFC4X3::IfcCurve>>>>	m_originalSpaceProfileVoids;
 	/*! Elements which are used for creating space boundaries.*/
 	ConvertOptions										m_convertOptions;
 

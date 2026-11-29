@@ -102,6 +102,8 @@ bool IFCImportPlugin::runCLI(const QString & ifcPath, const QString & vicusPath,
 		}
 	}
 
+	// Standard approach as in the import dialog: medium matching (only the highest-priority construction).
+	reader.setConvertMatchingType(IFCC::ConvertOptions::CM_MatchOnlyFirstConstruction);
 	// Matching mode override for batch tests (mirrors the GUI scenarios):
 	// IFCC_MATCHING = each | first | n | none
 	if(const char* m = std::getenv("IFCC_MATCHING")) {

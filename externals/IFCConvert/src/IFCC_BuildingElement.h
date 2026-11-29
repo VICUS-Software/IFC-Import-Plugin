@@ -248,6 +248,12 @@ public:
 		return !m_hasElementParts.empty();
 	}
 
+	/*! Return true if the element is decomposed into other objects by IfcRelAggregates (e.g. an IfcRoof made of
+		IfcSlab objects). The geometry of such an element is usually given by its parts.*/
+	bool isDecomposed() const {
+		return m_isDecomposed;
+	}
+
 	/*! Write the building element in vicus xml format including surfaces.
 		\param parent Parent xml node
 	*/
@@ -355,11 +361,14 @@ private:
 	std::vector<std::shared_ptr<IFC4X3::IfcOpeningElement>>				m_isUsedFromOpeningsOriginal;
 	/*! Vector of IFC opening objects which are contained in this building element.*/
 	std::vector<std::shared_ptr<IFC4X3::IfcFeatureElementSubtraction>>	m_containedOpeningsOriginal;
-	double																m_thermalTransmittance;
+	/*! Thermal transmittance (U-value) from the common property set in [W/m2K], 0 if not given.*/
+	double																m_thermalTransmittance = 0;
 	std::map<std::string,std::map<std::string,Property>>				m_propertyMap;
 
 	/*! Vector of IFC opening object which uses this element.*/
 	std::vector<std::shared_ptr<IFC4X3::IfcBuildingElementPart>>		m_hasElementParts;
+	/*! True if the element is decomposed into other objects (\sa isDecomposed).*/
+	bool																m_isDecomposed = false;
 };
 
 } // namespace IFCC

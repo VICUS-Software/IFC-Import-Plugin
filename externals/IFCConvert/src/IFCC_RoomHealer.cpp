@@ -19,6 +19,7 @@
 
 #include "IFCC_Clippertools.h"
 #include "IFCC_GeometricHelperClasses.h"
+#include "IFCC_Helper.h"
 #include "IFCC_Logger.h"
 #include "IFCC_Types.h"
 
@@ -35,21 +36,13 @@ int statusRank(const VICUS::Room& r) {
 	}
 }
 
-IBKMK::Vector3D newellNormal(const std::vector<IBKMK::Vector3D>& poly) {
-	IBKMK::Vector3D n(0,0,0);
-	const size_t cnt = poly.size();
-	for(size_t i=0; i<cnt; ++i) {
-		const IBKMK::Vector3D& a = poly[i];
-		const IBKMK::Vector3D& b = poly[(i+1)%cnt];
-		n.m_x += (a.m_y - b.m_y) * (a.m_z + b.m_z);
-		n.m_y += (a.m_z - b.m_z) * (a.m_x + b.m_x);
-		n.m_z += (a.m_x - b.m_x) * (a.m_y + b.m_y);
-	}
-	return n * 0.5;
+/*! Area vector of a polygon: half the Newell normal, magnitude = polygon area [m2]. */
+IBKMK::Vector3D areaVector(const std::vector<IBKMK::Vector3D>& poly) {
+	return newellNormal(poly) * 0.5;
 }
 
 double polygonArea3D(const std::vector<IBKMK::Vector3D>& poly) {
-	return newellNormal(poly).magnitude();
+	return areaVector(poly).magnitude();
 }
 
 /*! Signed volume contribution of one polygon fan w.r.t. reference point c.
@@ -176,7 +169,7 @@ Pass1Result clipCoplanarOverlaps(std::vector<VICUS::Surface>& surfs) {
 	std::vector<Info> info(n);
 	for(size_t i=0; i<n; ++i) {
 		const std::vector<IBKMK::Vector3D>& poly = surfs[i].polygon3D().vertexes();
-		IBKMK::Vector3D nn = newellNormal(poly);
+		IBKMK::Vector3D nn = areaVector(poly);
 		double len = nn.magnitude();
 		if(len < 1e-9 || poly.size() < 3) {
 			info[i].area = 0;
@@ -250,7 +243,7 @@ Pass1Result clipCoplanarOverlaps(std::vector<VICUS::Surface>& surfs) {
 					IBKMK::Polygon3D p3(rest);
 					if(p3.isValid()) {
 						// keep original winding orientation
-						IBKMK::Vector3D nRest = newellNormal(rest);
+						IBKMK::Vector3D nRest = areaVector(rest);
 						if(nRest.scalarProduct(info[i].n) < 0) {
 							polygon3D_t rev(rest.rbegin(), rest.rend());
 							p3 = IBKMK::Polygon3D(rev);
@@ -310,7 +303,7 @@ CoalesceResult coalesceMissingFills(std::vector<VICUS::Surface>& surfs) {
 	std::vector<Group> groups;
 	for(size_t i : cand) {
 		const std::vector<IBKMK::Vector3D>& poly = surfs[i].polygon3D().vertexes();
-		IBKMK::Vector3D nn = newellNormal(poly);
+		IBKMK::Vector3D nn = areaVector(poly);
 		double len = nn.magnitude();
 		if(len < 1e-9)
 			continue;
@@ -368,7 +361,7 @@ CoalesceResult coalesceMissingFills(std::vector<VICUS::Surface>& surfs) {
 		for(; ri < rings.size(); ++ri) {
 			polygon3D_t outer = rings[ri].m_outer;
 			// realign winding to the group plane normal
-			IBKMK::Vector3D rn = newellNormal(outer);
+			IBKMK::Vector3D rn = areaVector(outer);
 			if(rn.scalarProduct(g.n) < 0)
 				outer.assign(rings[ri].m_outer.rbegin(), rings[ri].m_outer.rend());
 			IBKMK::Polygon3D p3(outer);
@@ -508,7 +501,7 @@ int repairWinding(std::vector<VICUS::Surface>& surfs) {
 bool tryTrimOverhang(std::vector<VICUS::Surface>& surfs, const polygon3D_t& loop) {
 	const double kPlaneDist = 0.03;
 	const double kMinParallel = 0.999;
-	IBKMK::Vector3D nLoop = newellNormal(loop);
+	IBKMK::Vector3D nLoop = areaVector(loop);
 	const double loopArea = nLoop.magnitude();
 	if(loopArea < 1e-6)
 		return false;
@@ -525,7 +518,7 @@ bool tryTrimOverhang(std::vector<VICUS::Surface>& surfs, const polygon3D_t& loop
 		const polygon3D_t& polyS = s.polygon3D().vertexes();
 		if(polyS.size() < 3)
 			continue;
-		IBKMK::Vector3D nS = newellNormal(polyS);
+		IBKMK::Vector3D nS = areaVector(polyS);
 		const double areaS = nS.magnitude();
 		if(areaS < loopArea + 0.01)
 			continue; // surface must be able to cover the loop and keep a remainder
@@ -561,7 +554,7 @@ bool tryTrimOverhang(std::vector<VICUS::Surface>& surfs, const polygon3D_t& loop
 		if(!p3.isValid())
 			continue;
 		// keep original winding orientation
-		IBKMK::Vector3D nRest = newellNormal(rest);
+		IBKMK::Vector3D nRest = areaVector(rest);
 		if(nRest.scalarProduct(nS) < 0) {
 			polygon3D_t rev(rest.rbegin(), rest.rend());
 			p3 = IBKMK::Polygon3D(rev);
@@ -653,7 +646,7 @@ int closeHoles(VICUS::Room& room, unsigned int& nextId, int& overhangsTrimmed) {
 					else
 						quad = {ai, bi, aj, bj};
 					// planarity: all points within 5 cm of the quad plane
-					IBKMK::Vector3D qn = newellNormal(quad);
+					IBKMK::Vector3D qn = areaVector(quad);
 					double qlen = qn.magnitude();
 					if(qlen < 1e-6)
 						continue;
@@ -750,7 +743,7 @@ int closeHoles(VICUS::Room& room, unsigned int& nextId, int& overhangsTrimmed) {
 				if(loop.size() < 3)
 					continue;
 				// fit plane (Newell) and project
-				IBKMK::Vector3D n = newellNormal(loop);
+				IBKMK::Vector3D n = areaVector(loop);
 				double len = n.magnitude();
 				if(len < 1e-6)
 					continue;

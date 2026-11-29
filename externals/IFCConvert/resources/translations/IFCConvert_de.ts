@@ -263,6 +263,24 @@
     </message>
 </context>
 <context>
+    <name>IFCC::Site</name>
+    <message>
+        <location filename="../../src/IFCC_Site.cpp" line="261"/>
+        <source>Building</source>
+        <translation>Gebäude</translation>
+    </message>
+    <message>
+        <location filename="../../src/IFCC_Site.cpp" line="263"/>
+        <source>Level</source>
+        <translation>Geschoss</translation>
+    </message>
+    <message>
+        <location filename="../../src/IFCC_Site.cpp" line="265"/>
+        <source>Room</source>
+        <translation>Raum</translation>
+    </message>
+</context>
+<context>
     <name>IFCReader</name>
     <message>
         <source>No building site.</source>

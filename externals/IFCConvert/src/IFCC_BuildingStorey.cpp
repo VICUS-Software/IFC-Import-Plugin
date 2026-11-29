@@ -170,6 +170,15 @@ void BuildingStorey::updateSpaces(const objectShapeTypeVector_t& shapes,
 		std::vector<std::vector<std::shared_ptr<SpaceBoundary>>> perSpaceSBs(nSpaces);
 		std::vector<std::vector<ConvertError>> perSpaceErrors(nSpaces);
 
+		// The matching works on the space bodies, so exporter bugs in their rotation must be
+		// repaired first. Sequential: fills lazy caches of the shared element surfaces.
+		for(size_t j = 0; j < nSpaces; ++j) {
+			if(Cancellation::isCancelled())
+				break;
+			m_spaces[constructionIndices[j]]->repairRotatedSpaceBody(shapes, buildingElements, unit_converter,
+																	 perSpaceErrors[j], convertOptions);
+		}
+
 		// Pre-warm AABB caches on all construction-element surfaces once, serially, so that
 		// the parallel Phase 1 below reads the cached values race-free.
 		for(const auto& construction : buildingElements.allConstructionElements()) {
@@ -235,7 +244,7 @@ TiXmlElement * BuildingStorey::writeXML(TiXmlElement * parent, const ConvertOpti
 
 	e->SetAttribute("id", IBK::val2string<unsigned int>(m_id));
 	if (!m_name.empty())
-		e->SetAttribute("displayName", m_name + "_" + std::to_string(m_ifcId));
+		e->SetAttribute("displayName", m_name);
 //	e->SetAttribute("visible", IBK::val2string<bool>(true));
 	TiXmlElement::appendSingleAttributeElement(e, "Elevation", nullptr, std::string(), IBK::val2string<double>(0));
 	TiXmlElement::appendSingleAttributeElement(e, "Height", nullptr, std::string(), IBK::val2string<double>(3));
@@ -255,7 +264,7 @@ VICUS::BuildingLevel BuildingStorey::getVicusObject(const ConvertOptions& option
 	VICUS::BuildingLevel res;
 	res.m_id = m_id;
 	if(!m_name.empty())
-		res.m_displayName = QString::fromStdString(m_name + "_" + std::to_string(m_ifcId));
+		res.m_displayName = QString::fromStdString(m_name);
 	res.m_ifcGUID = m_guid;
 	res.m_elevation = 0;
 	res.m_height = 3;

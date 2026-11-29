@@ -1,0 +1,2 @@
+# public sample models for the conversion test (data/.gitignore ignores *.ifc)
+!*.ifc

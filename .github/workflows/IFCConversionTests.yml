@@ -1,0 +1,57 @@
+name: IFC Conversion Tests
+
+# Builds the plugin and the IFC2BESTest CLI and converts all IFC files in data/conversion-tests
+# in every mode of scripts/conversion_test.py (scenarios of the import dialog). The results are
+# compared with data/conversion-tests/baseline.json: crashes and regressions fail the run.
+
+on:
+  # allow to be triggered on github webpage manually
+  workflow_dispatch:
+  # WARNING: this may give excessive build times which need to be paid!
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  conversion-tests:
+
+    runs-on: ubuntu-24.04
+
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        token: ${{ secrets.SUBMODULE_PAT }}
+        submodules: 'true'
+
+    - name: install qt6
+      run: sudo apt-get update && sudo apt-get install -y qt6-base-dev qt6-base-dev-tools qt6-svg-dev zlib1g-dev libgl-dev
+
+    - name: link submodule libraries
+      working-directory: externals
+      run: ./createLinuxSymlinks.sh
+
+    - name: download highs-lib
+      working-directory: externals/HiGHS
+      run: ./download-highs_Ubuntu24.04.sh
+
+    - name: build
+      working-directory: build/cmake
+      run: ./build.sh release
+
+    - name: run conversion tests
+      env:
+        QT_QPA_PLATFORM: offscreen
+      run: |
+        export LD_LIBRARY_PATH="$PWD/externals/HiGHS/lib_x64:$LD_LIBRARY_PATH"
+        python3 scripts/conversion_test.py --bin bin/release/IFC2BESTest --out conversion-test-results
+
+    - name: upload conversion test results
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: IfcConversionTestResults
+        path: |
+          conversion-test-results/*.log
+          conversion-test-results/summary.md
+          conversion-test-results/results.json

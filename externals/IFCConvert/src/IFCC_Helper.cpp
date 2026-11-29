@@ -254,6 +254,19 @@ bool nearEqual(const IBKMK::Vector3D& v1, const IBKMK::Vector3D& v2, double eps)
 	return true;
 }
 
+IBKMK::Vector3D newellNormal(const std::vector<IBKMK::Vector3D>& poly) {
+	IBKMK::Vector3D n(0,0,0);
+	const size_t cnt = poly.size();
+	for(size_t i=0; i<cnt; ++i) {
+		const IBKMK::Vector3D& a = poly[i];
+		const IBKMK::Vector3D& b = poly[(i+1)%cnt];
+		n.m_x += (a.m_y - b.m_y) * (a.m_z + b.m_z);
+		n.m_y += (a.m_z - b.m_z) * (a.m_x + b.m_x);
+		n.m_z += (a.m_x - b.m_x) * (a.m_y + b.m_y);
+	}
+	return n;
+}
+
 double areaPolygon(const std::vector<IBKMK::Vector3D>& poly) {
 	if(poly.empty())
 		return 0;

@@ -54,7 +54,7 @@ public:
 		linking against IFCImportPlugin's concrete type.
 	*/
 	Q_INVOKABLE bool runCLI(const QString & ifcPath, const QString & vicusPath,
-							bool useSpaceBoundaries = true, bool writeShading = true);
+							bool useSpaceBoundaries = false, bool writeShading = true);
 
 private:
 	ImportIFCMessageHandler m_msgHandler;	///< Message handler for handling warnings, errors and the log file

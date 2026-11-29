@@ -1,0 +1,67 @@
+{
+  "AC20-FZK-Haus.ifc": {
+    "matching": {
+      "completed": true,
+      "rooms": 7,
+      "valid": 7,
+      "error": 0,
+      "unmatched": 0
+    },
+    "spaceboundaries": {
+      "completed": true,
+      "rooms": 7,
+      "valid": 6,
+      "error": 0,
+      "unmatched": 0
+    }
+  },
+  "FamilyHouse_AC13.ifc": {
+    "matching": {
+      "completed": true,
+      "rooms": 19,
+      "valid": 19,
+      "error": 0,
+      "unmatched": 0
+    },
+    "spaceboundaries": {
+      "completed": true,
+      "rooms": 19,
+      "valid": 19,
+      "error": 0,
+      "unmatched": 0
+    }
+  },
+  "Office building.ifc": {
+    "matching": {
+      "completed": true,
+      "rooms": 3,
+      "valid": 3,
+      "error": 0,
+      "unmatched": 0
+    },
+    "spaceboundaries": {
+      "completed": true,
+      "rooms": 3,
+      "valid": 3,
+      "error": 0,
+      "unmatched": 0
+    }
+  },
+  "SmallOffice_d_IFC2x3.ifc": {
+    "matching": {
+      "completed": true,
+      "rooms": 29,
+      "valid": 29,
+      "error": 0,
+      "unmatched": 1,
+      "tolerance": 1
+    },
+    "spaceboundaries": {
+      "completed": true,
+      "rooms": 29,
+      "valid": 28,
+      "error": 0,
+      "unmatched": 0
+    }
+  }
+}
