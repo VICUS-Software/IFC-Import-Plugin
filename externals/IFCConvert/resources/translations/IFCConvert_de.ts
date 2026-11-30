@@ -4,7 +4,7 @@
 <context>
     <name>IFCC::IFCReader</name>
     <message>
-        <location filename="../../src/IFCC_IFCReader.cpp" line="+1125"/>
+        <location filename="../../src/IFCC_IFCReader.cpp" line="+1374"/>
         <source>No buildings.</source>
         <translation>Kein Gebäude.</translation>
     </message>
@@ -14,7 +14,7 @@
         <translation>Keine Räume.</translation>
     </message>
     <message>
-        <location line="+221"/>
+        <location line="+237"/>
         <source>Messages:</source>
         <translation>Nachrichten:</translation>
     </message>
@@ -46,7 +46,7 @@
     <message>
         <location line="+12"/>
         <source>Overview:&lt;br&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>Übersicht:&lt;br&gt;</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -56,42 +56,42 @@
     <message>
         <location line="+12"/>
         <source>%1 storeys.&lt;br&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 Stockwerke.&lt;br&gt;</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>%1 spaces.&lt;br&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 Räume.&lt;br&gt;</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>%1 space boundaries.&lt;br&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 Space Boundaries.&lt;br&gt;</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>%1 materials.&lt;br&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 Materialien.&lt;br&gt;</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>%1 constructions.&lt;br&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 Konstruktionen.&lt;br&gt;</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>%1 windows.&lt;br&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 Fenster.&lt;br&gt;</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>%1 window glazings.&lt;br&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 Verglasungen.&lt;br&gt;</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>&lt;br&gt;Details:&lt;br&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;br&gt;Details:&lt;br&gt;</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -126,12 +126,12 @@
     <message>
         <location line="+9"/>
         <source>&lt;br&gt;Databases:&lt;br&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;br&gt;Datenbanken:&lt;br&gt;</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>  Materials:&lt;br&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>  Materialien:&lt;br&gt;</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -141,7 +141,7 @@
     <message>
         <location line="+2"/>
         <source>  Constructions:&lt;br&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>  Konstruktionen:&lt;br&gt;</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -151,7 +151,7 @@
     <message>
         <location line="+2"/>
         <source>  Windows:&lt;br&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>  Fenster:&lt;br&gt;</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -161,23 +161,23 @@
     <message>
         <location line="+2"/>
         <source>  Window glazings:&lt;br&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>  Verglasungen:&lt;br&gt;</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>    Window glazing %1 id %2&lt;br&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>    Verglasung %1 ID %2&lt;br&gt;</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>&lt;br&gt;Space boundary list:&lt;br&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;br&gt;Liste der Space Boundaries:&lt;br&gt;</translation>
     </message>
 </context>
 <context>
     <name>IFCC::ProgressHandler</name>
     <message>
-        <location filename="../../src/IFCC_BuildingStorey.cpp" line="+200"/>
+        <location filename="../../src/IFCC_BuildingStorey.cpp" line="+209"/>
         <source>Matching constructions</source>
         <translation>Konstruktionen zuordnen</translation>
     </message>
@@ -187,7 +187,7 @@
         <translation>Space Boundaries fertigstellen</translation>
     </message>
     <message>
-        <location filename="../../src/IFCC_IFCReader.cpp" line="-1271"/>
+        <location filename="../../src/IFCC_IFCReader.cpp" line="-1518"/>
         <source>Read IFC file</source>
         <translation>IFC-Datei lesen</translation>
     </message>
@@ -202,7 +202,7 @@
         <translation>Lesen fehlgeschlagen</translation>
     </message>
     <message>
-        <location line="+568"/>
+        <location line="+790"/>
         <source>Start converting</source>
         <translation>Konvertierung starten</translation>
     </message>
@@ -212,7 +212,7 @@
         <translation>Geometrie konvertieren</translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="+32"/>
         <source>Split shape data</source>
         <translation>Formdaten aufteilen</translation>
     </message>
@@ -232,7 +232,7 @@
         <translation>Übergeordnete Elemente zuordnen</translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+36"/>
         <source>Match openings</source>
         <translation>Öffnungen zuordnen</translation>
     </message>
@@ -265,17 +265,17 @@
 <context>
     <name>IFCC::Site</name>
     <message>
-        <location filename="../../src/IFCC_Site.cpp" line="261"/>
+        <location filename="../../src/IFCC_Site.cpp" line="+261"/>
         <source>Building</source>
         <translation>Gebäude</translation>
     </message>
     <message>
-        <location filename="../../src/IFCC_Site.cpp" line="263"/>
+        <location line="+2"/>
         <source>Level</source>
         <translation>Geschoss</translation>
     </message>
     <message>
-        <location filename="../../src/IFCC_Site.cpp" line="265"/>
+        <location line="+2"/>
         <source>Room</source>
         <translation>Raum</translation>
     </message>

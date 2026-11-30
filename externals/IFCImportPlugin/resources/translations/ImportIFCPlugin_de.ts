@@ -369,9 +369,9 @@
         <translation>&lt;font color=&quot;#FF0000&quot;&gt;Konvertierungsfehler:&lt;/font&gt;</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="303"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="311"/>
         <source>%1 for object &apos;%2&apos; with id: %3</source>
-        <translation>%1 für Objekt '%2' mit ID: %3</translation>
+        <translation>%1 für Objekt &apos;%2&apos; mit ID: %3</translation>
     </message>
     <message>
         <location filename="../../src/ImportIFCDialog.cpp" line="306"/>
@@ -379,277 +379,277 @@
         <translation>%1: %2 &apos;%3&apos; (#%4, GlobalId %5)</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="310"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="318"/>
         <source>Converting was successful.</source>
         <translation>Konvertierung war erfolgreich.</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="312"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="320"/>
         <source>&lt;font color=&quot;#CC7700&quot;&gt;Warnings while converting:&lt;/font&gt;</source>
         <translation>&lt;font color=&quot;#CC7700&quot;&gt;Warnungen beim Konvertieren:&lt;/font&gt;</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="318"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="326"/>
         <source>File converted successfully.</source>
         <translation>Datei erfolgreich konvertiert.</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="323"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="331"/>
         <source>&lt;font color=&quot;#CC7700&quot;&gt;Warnings while converting IFC file:&lt;/font&gt;</source>
         <translation>&lt;font color=&quot;#CC7700&quot;&gt;Warnungen beim Konvertieren der IFC-Datei:&lt;/font&gt;</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="325"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="333"/>
         <source>&lt;font color=&quot;#FF0000&quot;&gt;Error while converting IFC file.&lt;/font&gt;</source>
         <translation>&lt;font color=&quot;#FF0000&quot;&gt;Fehler beim Konvertieren der IFC-Datei.&lt;/font&gt;</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="327"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="335"/>
         <source>%1 spaces intersections found.</source>
         <translation>%1 verschnittene Räume gefunden.</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="329"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="337"/>
         <source>Space intersections.&lt;br&gt;</source>
         <translation>Verschnittene Räume.&lt;br&gt;</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="333"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="341"/>
         <source>&apos;%1&apos; with &apos;%2&apos;.</source>
-        <translation>'%1' mit '%2'.</translation>
+        <translation>&apos;%1&apos; mit &apos;%2&apos;.</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="338"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="346"/>
         <source>Space %1 with %2 spaces intersected.</source>
         <translation>Raum %1 ist mit %2 anderen Räumen verschnitten.</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="343"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="351"/>
         <source>%1 spaces with shared space boundaries found.</source>
         <translation>%1 Zonen mit gleichen Space Boundaries gefunden.</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="345"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="353"/>
         <source>Space %1 shares with %2 spaces at least one space boundary.</source>
         <translation>Zone %1 teilt sich mit Zone %2 mindestens eine Space Boundary.</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="349"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="357"/>
         <source>%1 space boundaries with identical surfaces found.</source>
         <translation>%1 Space Boundaries mit gleichen Flächen gefunden.</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="352"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="360"/>
         <source>%1 opening space boundaries found which are used more than once in one space.</source>
         <translation>%1 Space Boundaries für Öffnungen gefunden, welche mehr als einmal in einem Raum verwendet wurden.</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="355"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="363"/>
         <source>%1 component instances found which have non valid surface ids.</source>
         <translation>%1 Komponenten gefunden, welche ungültige Flächen-IDs haben.</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="358"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="366"/>
         <source>%1 openings don&apos;t have a connection to a space boundary.</source>
         <translation>%1 Öffnungen haben keine Verbindung zu einer Space Boundary.</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="444"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="452"/>
         <source>Use space boundaries from the IFC file directly. No construction matching needed.</source>
         <translation>Space Boundaries direkt aus der IFC-Datei verwenden. Keine Konstruktionszuordnung erforderlich.</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="454"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="462"/>
         <source>Check every construction element for matches with space surfaces. Most thorough but slowest.</source>
         <translation>Jedes Konstruktionselement auf Übereinstimmung mit Raumflächen prüfen. Gründlichste, aber langsamste Methode.</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="463"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="471"/>
         <source>Check only the highest-priority construction for each space surface. Good balance of speed and quality.</source>
         <translation>Nur die Konstruktion mit der höchsten Priorität für jede Raumfläche prüfen. Guter Kompromiss zwischen Geschwindigkeit und Qualität.</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="472"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="480"/>
         <source>Create space boundaries without construction matching. No windows or doors. Fastest.</source>
         <translation>Space Boundaries ohne Konstruktionszuordnung erzeugen. Keine Fenster oder Türen. Schnellste Methode.</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="482"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="490"/>
         <source>Beam</source>
         <translation>Balken (IFCBeam)</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="483"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="491"/>
         <source>Chimney</source>
         <translation>Schornstein (IFCChimney)</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="484"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="492"/>
         <source>Column</source>
         <translation>Stütze (IFCColumn)</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="485"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="493"/>
         <source>Covering</source>
         <translation>Abdeckung (IFCCovering)</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="486"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="494"/>
         <source>Curtain Wall</source>
         <translation>Vorhangfassade (IFCCurtainWall)</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="487"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="495"/>
         <source>Door</source>
         <translation>Tür (IFCDoor)</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="488"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="496"/>
         <source>Footing</source>
         <translation>Fußbodenaufbau (IFCFooting)</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="489"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="497"/>
         <source>Member</source>
         <translation>Träger (IFCMember)</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="490"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="498"/>
         <source>Pile</source>
         <translation>Pfahl (IFCPile)</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="491"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="499"/>
         <source>Plate</source>
         <translation>Platte (IFCPlate)</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="492"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="500"/>
         <source>Railing</source>
         <translation>Geländer (IFCRailing)</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="493"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="501"/>
         <source>Ramp</source>
         <translation>Rampe (IFCRamp)</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="494"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="502"/>
         <source>RampFlight</source>
         <translation>Rampenlauf (IFCRampFlight)</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="495"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="503"/>
         <source>Roof</source>
         <translation>Dach (IFCRoof)</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="496"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="504"/>
         <source>Shading Device</source>
         <translation>Verschattungselement (IFCShadingDevice)</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="497"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="505"/>
         <source>Slab</source>
         <translation>Decke oder Fußboden (IFCSlab)</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="498"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="506"/>
         <source>Stair</source>
         <translation>Treppe (IFCStair)</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="499"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="507"/>
         <source>Stair Flight</source>
         <translation>Treppenlauf (IFCStairFlight)</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="500"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="508"/>
         <source>Wall</source>
         <translation>Wand (IFCWall)</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="501"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="509"/>
         <source>Window</source>
         <translation>Fenster (IFCWindow)</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="502"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="510"/>
         <source>Civil Element</source>
         <translation>Tiefbauelement (IFCCivilElement)</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="503"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="511"/>
         <source>Distribution Element</source>
         <translation>Verteilungselement (IFCDistributionElement)</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="504"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="512"/>
         <source>Element Assembly</source>
         <translation>Bauteilbaugruppe (IFCElementAssembly)</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="505"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="513"/>
         <source>Element Component</source>
         <translation>Bauteilkomponente (IFCElementComponent)</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="506"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="514"/>
         <source>Feature Element</source>
         <translation>Aussparungselement (IFCFeatureElement)</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="507"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="515"/>
         <source>Furnishing Element</source>
         <translation>Einrichtungselement (IFCFurnishingElement)</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="508"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="516"/>
         <source>Geographical Element</source>
         <translation>Geographisches Element (IFCGeographicalElement)</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="509"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="517"/>
         <source>Transport Element</source>
         <translation>Transportelement (IFCTransportElement)</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="510"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="518"/>
         <source>VirtualElement</source>
         <translation>Virtuelles Element (IFCVirtualElement)</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="511"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="519"/>
         <source>Building Element Part</source>
         <translation>Bauteilteil (IFCBuildingElementPart)</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="512"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="520"/>
         <source>All</source>
         <translation>Alle</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="513"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="521"/>
         <source>None</source>
         <translation>Keine</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="526"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="534"/>
         <source>Use IFC Space Boundaries (%1 found)</source>
         <translation>IFC Space Boundaries verwenden (%1 gefunden)</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="530"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="537"/>
         <source>Use IFC Space Boundaries (not available)</source>
         <translation>IFC Space Boundaries verwenden (nicht verfügbar)</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="531"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="538"/>
         <source>No space boundaries found in the IFC file</source>
         <translation>Keine Space Boundaries in der IFC-Datei gefunden</translation>
     </message>
     <message>
-        <location filename="../../src/ImportIFCDialog.cpp" line="557"/>
+        <location filename="../../src/ImportIFCDialog.cpp" line="567"/>
         <source>Conversion has not been completed successfully!</source>
         <translation>Die Konvertierung wurde nicht erfolgreich abgeschlossen!</translation>
     </message>
