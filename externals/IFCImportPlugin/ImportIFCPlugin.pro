@@ -93,4 +93,8 @@ FORMS += \
 	src/ImportIFCDialog.ui
 
 TRANSLATIONS += resources/translations/ImportIFCPlugin_de.ts
+
+RESOURCES += \
+	resources/ImportIFCPlugin.qrc
+
 CODECFORSRC = UTF-8

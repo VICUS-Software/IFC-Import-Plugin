@@ -4,6 +4,8 @@
 #include "SVImportPluginInterface.h"
 #include "ImportIFCMessageHandler.h"
 
+class QTranslator;
+
 #define IFCImportPlugin_iid "de.dresden-tu.arch.ibk.IFCImportPlugin/1.1"
 
 class IFCImportPlugin : public QObject, public SVImportPluginInterface
@@ -59,6 +61,9 @@ public:
 private:
 	ImportIFCMessageHandler m_msgHandler;	///< Message handler for handling warnings, errors and the log file
 	QString					m_ifcFileName;	///< Name of the ifc file for converting
+	/*! Translator for the plugin texts, loaded from the embedded resources and installed in the
+		host application. Owned by the plugin, removes itself from the application when deleted. */
+	QTranslator				*m_translator = nullptr;
 };
 
 #endif // IFCImportPlugin_H

@@ -15,6 +15,8 @@
 #include "IFCC_BuildingStorey.h"
 #include "IFCC_Logger.h"
 
+#include <QCoreApplication>
+
 namespace IFCC {
 
 /*! Opening id selected via IFCC_DEBUG_OPENING_ID for unthrottled match logging. */
@@ -122,10 +124,13 @@ bool Building::updateStoreys(const objectShapeTypeVector_t& elementShapes,
 		// Give each storey its own sub-range so progress never jumps backwards
 		double rangeStart = double(si) / double(n);
 		double rangeEnd   = double(si + 1) / double(n);
-		std::string label = "Storey " + std::to_string(si+1) + "/" + std::to_string(n);
+		// Translated here because of the arguments; ProgressHandler::notify() finds no entry for the
+		// already translated text and passes it through unchanged.
+		QByteArray label = QCoreApplication::translate("IFCC::ProgressHandler", "Storey %1/%2")
+							   .arg(si + 1).arg(n).toUtf8();
 
 		if(notify)
-			notify->notify(rangeStart, label.c_str());
+			notify->notify(rangeStart, label.constData());
 
 		m_storeys[si]->fetchSpaces(spaceShapes, unit_converter, errors);
 

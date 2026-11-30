@@ -9,10 +9,11 @@
 #include <IFCC_Helper.h>
 
 #include <QtExt_Directories.h>
-#include <QtExt_LanguageHandler.h>
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFileDialog>
+#include <QTranslator>
 
 #include <tinyxml.h>
 
@@ -72,9 +73,25 @@ void IFCImportPlugin::setLanguage(QString langId, QString appname) {
 	// adjust log file verbosity
 	m_msgHandler.setLogfileVerbosityLevel( IBK::VL_DEVELOPER );
 
-	// reset appname to find correct translation file
 	QtExt::Directories::appname = "ImportIFCPlugin";
-	QtExt::LanguageHandler::instance().installTranslator(langId);
+
+	// The translations are embedded in the plugin. The host has installed its own translators
+	// (application and Qt) and the locale already, so only the plugin translator is (re)placed here.
+	delete m_translator; // removes itself from the application
+	m_translator = nullptr;
+	if (langId == "en")
+		return;
+	QTranslator * translator = new QTranslator(this);
+	const QString qmFile = QString(":/ImportIFCPlugin/translations/ImportIFCPlugin_%1.qm").arg(langId);
+	if (translator->load(qmFile)) {
+		QCoreApplication::installTranslator(translator);
+		m_translator = translator;
+	}
+	else {
+		IBK::IBK_Message(IBK::FormatString("No translation '%1' for the IFC import plugin, texts are shown in English.\n")
+						 .arg(qmFile.toStdString()), IBK::MSG_WARNING, "[IFCImportPlugin::setLanguage]");
+		delete translator;
+	}
 }
 
 QString IFCImportPlugin::IFCFileName() const {

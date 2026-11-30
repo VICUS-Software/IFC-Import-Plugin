@@ -261,6 +261,11 @@
         <source>Convert completed successfully</source>
         <translation>Konvertierung erfolgreich abgeschlossen</translation>
     </message>
+    <message>
+        <location filename="../../src/IFCC_Building.cpp" line="+129"/>
+        <source>Storey %1/%2</source>
+        <translation>Geschoss %1/%2</translation>
+    </message>
 </context>
 <context>
     <name>IFCC::Site</name>

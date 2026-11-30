@@ -69,6 +69,10 @@ set(LIB_UIS
 
 set(METADATA_JSON_FILE ${PROJECT_SOURCE_DIR}/src/metadata.json)
 
+# Resources: the compiled translations are embedded, so they are found wherever the host installs the plugin
+set(LIB_QRCS ${PROJECT_SOURCE_DIR}/resources/ImportIFCPlugin.qrc)
+
+qt6_add_resources( LIB_RC_SRCS ${LIB_QRCS} )
 qt6_wrap_ui( LIB_UI_SRCS ${LIB_UIS} )
 qt6_wrap_cpp( LIB_MOC_SRCS ${LIB_HDRS} )
 
@@ -87,6 +91,7 @@ add_library(ImportIFCPlugin SHARED
     ${SRC_FILES}
     ${LIB_MOC_SRCS}
     ${LIB_UI_SRCS}
+    ${LIB_RC_SRCS}
 	${METADATA_JSON_FILE}
 	${VICUS_KEYWORDLISTQT_SRC}
 )
