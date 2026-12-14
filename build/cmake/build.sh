@@ -53,6 +53,11 @@ if [[ "$(uname)" == "Darwin" ]]; then
 	else
 		echo "WARN: libomp not found (brew install libomp), OpenMP detection will likely fail"
 	fi
+	# Qt 6.9 qyieldcpu.h calls __yield() without including <arm_acle.h>; AppleClang >= 17 (Xcode 26)
+	# rejects this as implicit declaration. Force-include the header on Apple Silicon.
+	if [[ "$(uname -m)" == "arm64" ]]; then
+		CMAKE_OPTIONS="$CMAKE_OPTIONS -DCMAKE_CXX_FLAGS=\"-include arm_acle.h\""
+	fi
 fi
 
 CMAKELISTSDIR=$(pwd)/../..
