@@ -56,6 +56,12 @@ else()
 endif()
 
  target_link_libraries(IFCConvert PRIVATE Qt6::Core Qt6::Widgets Vicus VicIFC Nandrad OpenMP::OpenMP_CXX)
+ # The shared library does not link IBK, ifcplusplus, Carve, clipper etc. (consumers such as the
+ # import plugin use IFCConvert_static and link those themselves). Linux tolerates the open symbols
+ # in a .so, macOS ld does not by default - resolve them at load time as on Linux.
+ if(APPLE)
+	target_link_options(IFCConvert PRIVATE -undefined dynamic_lookup)
+ endif()
  if(TARGET IFCConvert_static)
 	target_link_libraries(IFCConvert_static PRIVATE Qt6::Core Qt6::Widgets Vicus VicIFC Nandrad OpenMP::OpenMP_CXX)
  endif()
