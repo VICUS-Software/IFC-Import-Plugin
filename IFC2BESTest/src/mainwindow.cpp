@@ -155,8 +155,8 @@ void MainWindow::loadPlugins() {
 			}
 		}
 		else {
-			// for Linux
-			if(filename == "libImportIFCPlugin.so") {
+			// for Linux and macOS
+			if(filename == "libImportIFCPlugin.so" || filename == "libImportIFCPlugin.dylib") {
 				QString errtxt = loader.errorString();
 				QMessageBox::information(this, tr("Loader failed"), filename + "\n" + loader.errorString());
 				ui->textEdit->setText(errtxt);

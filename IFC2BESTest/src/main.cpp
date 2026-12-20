@@ -14,11 +14,15 @@
 /*! Try to load the IFC import plugin directly (bypassing MainWindow's plugin dir
 	auto-discovery). Searches next to the binary in typical build layouts:
 	./libImportIFCPlugin.so, ../lib_x64/libImportIFCPlugin.so, and
-	$(binDir)/../externals/lib_x64/. Returns nullptr on failure. */
+	$(binDir)/../externals/lib_x64/ (on macOS libImportIFCPlugin.dylib next to the
+	app bundle). Returns nullptr on failure. */
 static SVImportPluginInterface * loadIFCPlugin(const QString & binDir) {
 	QStringList candidates;
 	candidates << binDir + "/libImportIFCPlugin.so"
 			   << binDir + "/ImportIFCPlugin.dll"
+			   << binDir + "/libImportIFCPlugin.dylib"
+			   // macOS: binDir is IFC2BESTest.app/Contents/MacOS, the plugin is copied next to the bundle
+			   << binDir + "/../../../libImportIFCPlugin.dylib"
 			   << binDir + "/../lib_x64/libImportIFCPlugin.so"
 			   << binDir + "/../externals/lib_x64/libImportIFCPlugin.so"
 			   << binDir + "/../../externals/lib_x64/libImportIFCPlugin.so";

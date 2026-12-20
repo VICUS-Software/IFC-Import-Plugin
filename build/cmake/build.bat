@@ -67,7 +67,8 @@ mkdir bb_VC_x64
 pushd bb_VC_x64
 
 :: configure makefiles and build
-cmake -G "NMake Makefiles JOM" ../../.. -DCMAKE_BUILD_TYPE:String="Release"
+cmake -G "NMake Makefiles JOM" ../../.. %CMAKE_OPTIONS% -DCMAKE_BUILD_TYPE:String="Release"
+if ERRORLEVEL 1 GOTO fail
 jom
 if ERRORLEVEL 1 GOTO fail
 

@@ -3,7 +3,7 @@ j@echo off
 goto check_permissions
 
 :create_symlinks
-	set lib_list=IBK QtExt IBKMK clipper TiCPP Nandrad Vicus CCM DataIO glm VicOSM VicIFC QuaZIP HiGHS NandradFMUGenerator
+	set lib_list=IBK QtExt IBKMK clipper TiCPP Nandrad Vicus CCM DataIO glm VicOSM VicIFC QuaZIP HiGHS NandradFMUGenerator PolySkel VicDaylight
 
 	(for %%a in (%lib_list%) do (
 	   echo -----------------------------

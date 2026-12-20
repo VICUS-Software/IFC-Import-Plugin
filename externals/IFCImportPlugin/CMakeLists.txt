@@ -41,6 +41,7 @@ include_directories(
 	${PROJECT_SOURCE_DIR}/../DataIO/src
 	${PROJECT_SOURCE_DIR}/../VicOSM/src
 	${PROJECT_SOURCE_DIR}/../VicIFC/src
+	${PROJECT_SOURCE_DIR}/../VicDaylight/src
 	${PROJECT_SOURCE_DIR}/../ifcplusplus/src/IfcPlusPlus/src/external/glm/glm
 	${PROJECT_SOURCE_DIR}/../clipper/src
 )
@@ -102,6 +103,7 @@ target_link_libraries(ImportIFCPlugin PRIVATE
     Vicus
     VicOSM_static
     VicIFC_static
+    VicDaylight
     Nandrad
     QtExt_static
     ifcplusplus_static
@@ -123,3 +125,15 @@ target_link_libraries(ImportIFCPlugin PRIVATE
 if(WIN32)
     target_link_libraries(ImportIFCPlugin PRIVATE iphlpapi shell32)
 endif()
+
+if (APPLE)
+	# The plugin is loaded by SIM-VICUS.app, whose bundled Qt frameworks and libhighs live in
+	# Contents/Frameworks. Resolve @rpath/Qt*.framework and @rpath/libhighs.*.dylib there instead of
+	# hard-coding the library locations of the build machine. The HiGHS paths (from the root
+	# CMakeLists.txt) allow loading the plugin from the repository by IFC2BESTest.
+	set_target_properties(ImportIFCPlugin PROPERTIES
+		SUFFIX ".dylib"
+		BUILD_WITH_INSTALL_RPATH ON
+		INSTALL_RPATH "@executable_path/../Frameworks;@loader_path/../Frameworks;${HIGHS_RPATHS}"
+	)
+endif (APPLE)

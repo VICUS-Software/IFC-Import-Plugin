@@ -52,6 +52,7 @@ INCLUDEPATH += \
 		../Vicus/src \
 		../VicOSM/src \
 		../VicIFC/src \
+		../VicDaylight/src \
 		../glm-compat \
 		../glm/src \
 		../ifcplusplus/src/IfcPlusPlus/src/external/Carve/src/include \

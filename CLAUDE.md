@@ -16,38 +16,42 @@ Version 1.1, requires SIM-VICUS >= 1.5.
 
 ### Prerequisites
 
-External libraries (IBK, IBKMK, QtExt, etc.) are symlinked from the SIM-VICUS submodule:
+External libraries (IBK, IBKMK, QtExt, Vicus, PolySkel, VicDaylight, etc.) are symlinked from the SIM-VICUS
+submodule; they are not copied into this repo. To migrate upstream library changes, move the submodule to
+the newer SIM-VICUS commit (and add new library dependencies to the symlink scripts and `externals/.gitignore`):
 ```bash
 cd externals
-./\_createLinuxSymlinks.sh   # Linux
+./createLinuxSymlinks.sh      # Linux / macOS
 # createWindowsSoftlinks.bat  # Windows (admin required)
 ```
 
-### CMake Build (Linux)
+HiGHS must be provided in `externals/HiGHS/lib_x64` (scripts in `externals/HiGHS/`, e.g.
+`build_highs_from_source_mac.sh` on macOS, `download-highs_Ubuntu24.04.sh` on Linux).
+
+### CMake Build (Linux / macOS)
 
 ```bash
 cd build/cmake
-./build.sh [omp] [cores] [debug|release|reldeb] [verbose]
-# Standard build (with OpenMP enabled — required for the parallelized
-# opening-matching and updateSpaces paths):
-./build.sh omp release 16
+./build.sh [reldeb|release|debug] [cores] [gcc] [verbose] [-DVAR=VALUE ...]
+./build.sh release            # Release build (default), all CPU cores
 ```
 
-The `omp` flag uses a separate build dir (`bb-omp-gcc`) so OpenMP and
-non-OpenMP builds don't collide. OpenMP itself is required by CMake
-unconditionally (`find_package(OpenMP REQUIRED)`); the flag is a marker that
-also keeps the build trees separate.
+The build directory is `bb-<gcc|clang>-<debug|reldeb|release>` (same scheme as SIM-VICUS).
+OpenMP is always enabled (required by IFCConvert, `USE_OMP` is forced on and configured via
+`externals/IBK/CMakeLists.pri`); on macOS this needs `brew install libomp`. The former `omp` flag is
+still accepted but has no effect.
 
-Output: `bin/release/IFC2BESTest` and `bin/release/libImportIFCPlugin.so`
+Output: `bin/release/IFC2BESTest` (macOS: `IFC2BESTest.app`) and `bin/release/libImportIFCPlugin.so`
+(macOS: `libImportIFCPlugin.dylib`)
 
 ### Qt Creator Build
 
-Open `IFC-Import-Plugin.pro` in Qt Creator. Requires Qt5 (Core, Widgets, Gui, Xml, Svg, PrintSupport, Network, Concurrent).
+Open `IFC-Import-Plugin.pro` in Qt Creator. Requires Qt6 (Core, Widgets, Gui, Xml, Svg, PrintSupport, Network, Concurrent).
 
 ### Windows
 
 ```bat
-build\cmake\build_VC_x64.bat
+build\cmake\build.bat
 ```
 
 ### Deploy Plugin

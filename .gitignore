@@ -83,3 +83,6 @@ qrc_*.cpp
 /data/Bugfound/var1.vicus
 /data/Bugfound/var2.vicus
 /data/TestCSG.vicus
+/NandradCodeGenerator
+/build/cmake/bb-*/
+.DS_Store

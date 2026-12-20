@@ -52,10 +52,12 @@ LIBS += \
 	-lNandrad \
 	-lVicOSM \
 	-lVicIFC \
+	-lVicDaylight \
 	-lCCM \
 	-lDataIO \
 	-lQuaZIP \
 	-lclipper \
+	-lPolySkel \
 	-lglm \
 	-lhighs \
 	-lQtExt \

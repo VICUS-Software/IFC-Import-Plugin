@@ -11,6 +11,7 @@ SUBDIRS += ImportIFCPlugin \
 	IFC2BESTest \
 	Carve \
 	Clipper \
+	PolySkel \
 	QtExt \
 	IBK \
 	IBKMK \
@@ -19,6 +20,7 @@ SUBDIRS += ImportIFCPlugin \
 	Vicus \
 	VicOSM \
 	VicIFC \
+	VicDaylight \
 	CCM \
 	glm \
 	DataIO \
@@ -39,8 +41,10 @@ NandradFMUGenerator.file = externals/NandradFMUGenerator/NandradFMUGenerator.pro
 Vicus.file = externals/Vicus/Vicus.pro
 VicOSM.file = externals/VicOSM/VicOSM.pro
 VicIFC.file = externals/VicIFC/VicIFC.pro
+VicDaylight.file = externals/VicDaylight/VicDaylight.pro
 Carve.file = externals/ifcplusplus/src/IfcPlusPlus/src/external/Carve/projects/Qt/Carve.pro
 Clipper.file = externals/clipper/clipper.pro
+PolySkel.file = externals/PolySkel/PolySkel.pro
 IBK.file = externals/IBK/IBK.pro
 IBKMK.file = externals/IBKMK/IBKMK.pro
 TiCPP.file = externals/TiCPP/TiCPP.pro
@@ -56,9 +60,10 @@ CCM.depends = IBK TiCPP
 DataIO.depends = IBK
 QtExt.depends = IBK
 Nandrad.depends = IBK TiCPP IBKMK
-Vicus.depends = IBK TiCPP Nandrad IBKMK CCM glm VicOSM VicIFC Clipper QuaZIP NandradFMUGenerator
+Vicus.depends = IBK TiCPP Nandrad IBKMK CCM glm VicOSM VicIFC Clipper PolySkel VicDaylight QuaZIP NandradFMUGenerator
 VicOSM.depends = IBK Clipper TiCPP IBKMK Nandrad
 VicIFC.depends = IBK IBKMK TiCPP Nandrad
+VicDaylight.depends = IBK IBKMK TiCPP Nandrad
 ImportIFCPlugin.depends = IBK IBKMK TiCPP QtExt Carve Clipper IFCConvert
 #GEGExportPlugin.depends = IBK IBKMK TiCPP QtExt Nandrad Vicus CCM DataIO
 IFCConvert.depends = IBK IBKMK TiCPP Carve Clipper Vicus VicOSM VicIFC glm

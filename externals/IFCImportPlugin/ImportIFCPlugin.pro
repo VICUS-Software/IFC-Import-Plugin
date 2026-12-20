@@ -35,6 +35,7 @@ INCLUDEPATH = \
 	../../externals/Vicus/src \
 	../../externals/VicOSM/src \
 	../../externals/VicIFC/src \
+	../../externals/VicDaylight/src \
 	../ifcplusplus/src/IfcPlusPlus/src/ifcpp/IFC4X3/include \
 	../ifcplusplus/src/IfcPlusPlus/src/ifcpp/reader \
 	../ifcplusplus/src/IfcPlusPlus/src \
@@ -74,7 +75,9 @@ LIBS += \
 	-lVicus \
 	-lVicOSM \
 	-lVicIFC \
+	-lVicDaylight \
 	-lNandrad \
+	-lPolySkel \
 	-lIBK
 
 
