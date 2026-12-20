@@ -7,10 +7,10 @@ on:
   workflow_dispatch:
   # run whenever someone pushes data
   # WARNING: this may give excessive build times which need to be paid!
-  push:
-    branches: [ "main", "master" ]
-  pull_request:
-    branches: [ "main", "master" ]
+  # push:
+  #  branches: [ "main", "master" ]
+  #pull_request:
+  #  branches: [ "main", "master" ]
 
 jobs:
   build:

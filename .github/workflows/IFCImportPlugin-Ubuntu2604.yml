@@ -1,0 +1,79 @@
+name: Ubuntu 26.04 IfcImportPlugin (Release)
+
+# Release build of the plugin for Linux. The plugin is loaded into the SIM-VICUS process and must be
+# built against the very same Qt as SIM-VICUS (aqt Qt 6.9.3, see SIM-VICUS/build/cmake/install-qt-6.9.3.sh),
+# hence Qt is installed via aqtinstall and not from the Ubuntu packages.
+
+on:
+  # allow to be triggered on github webpage manually
+  workflow_dispatch:
+  # run whenever someone pushes data
+  # WARNING: this may give excessive build times which need to be paid!
+  push:
+    branches: [ "main", "master" ]
+    tags: [ "*" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+env:
+  QT_DETAILED_VERSION: '6.9.3'
+  QT_ARCH: linux_gcc_64
+
+jobs:
+  build:
+
+    runs-on: ubuntu-26.04
+
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        token: ${{ secrets.SUBMODULE_PAT }}
+        submodules: 'true'
+
+    - name: install build dependencies
+      run: sudo apt-get update && sudo apt-get install -y cmake zlib1g-dev libgl-dev libegl-dev libxkbcommon-dev
+
+    - name: Setup Python 3.12
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+
+    - name: Install aqtinstall
+      run: python -m pip install --upgrade aqtinstall
+
+    - name: Install Qt ${{ env.QT_DETAILED_VERSION }}
+      run: |
+        python -m aqt install-qt linux desktop ${{ env.QT_DETAILED_VERSION }} ${{ env.QT_ARCH }} \
+          --outputdir "$GITHUB_WORKSPACE/qt" \
+          --archives icu qtbase qtsvg
+
+    - name: Configure Qt environment
+      run: |
+        # aqt installs the linux_gcc_64 desktop kit into <version>/gcc_64
+        QT_PREFIX="$GITHUB_WORKSPACE/qt/${{ env.QT_DETAILED_VERSION }}/gcc_64"
+        if [ ! -d "$QT_PREFIX" ]; then
+          echo "ERROR: expected Qt prefix at $QT_PREFIX" >&2
+          ls -la "$GITHUB_WORKSPACE/qt/${{ env.QT_DETAILED_VERSION }}" || true
+          exit 1
+        fi
+        # picked up by build/cmake/build.sh
+        echo "AQT_QT_PREFIX=$QT_PREFIX" >> "$GITHUB_ENV"
+
+    - name: link submodule libraries
+      working-directory: externals
+      run: ./createLinuxSymlinks.sh
+
+    # no prebuilt HiGHS archive for Ubuntu 26.04 available, build it from source
+    - name: Build HiGHS from source
+      working-directory: externals/HiGHS
+      run: ./build_highs_from_source_release.sh
+
+    - name: build
+      working-directory: build/cmake
+      run: ./build.sh release $(nproc)
+
+    - name: Upload Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: IfcImportPlugin_Ubuntu2604
+        path: bin/release/*.so
