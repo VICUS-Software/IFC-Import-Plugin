@@ -6,9 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-IFC-Import-Plugin is a C++ library and Qt5 plugin that converts IFC (Industry Foundation Classes) building model files into VICUS format for building energy performance simulation. It integrates with SIM-VICUS as an import plugin.
+IFC-Import-Plugin is a C++ library and Qt6 plugin that converts IFC (Industry Foundation Classes) building model files into VICUS format for building energy performance simulation. It integrates with SIM-VICUS as an import plugin.
 
-Version 1.1, requires SIM-VICUS >= 1.5.
+Version 1.3, requires SIM-VICUS 2.2 - 2.9 (`"vicus-version"` in `externals/IFCImportPlugin/src/metadata.json`, checked by SIM-VICUS when loading the plugin).
 
 ---
 

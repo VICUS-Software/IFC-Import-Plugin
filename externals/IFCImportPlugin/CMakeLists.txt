@@ -75,7 +75,9 @@ set(LIB_QRCS ${PROJECT_SOURCE_DIR}/resources/ImportIFCPlugin.qrc)
 
 qt6_add_resources( LIB_RC_SRCS ${LIB_QRCS} )
 qt6_wrap_ui( LIB_UI_SRCS ${LIB_UIS} )
-qt6_wrap_cpp( LIB_MOC_SRCS ${LIB_HDRS} )
+# moc embeds metadata.json (Q_PLUGIN_METADATA) - re-run moc when it changes, otherwise a changed
+# plugin/vicus-version would not end up in the binary
+qt6_wrap_cpp( LIB_MOC_SRCS ${LIB_HDRS} DEPENDS ${METADATA_JSON_FILE} )
 
 # Vicus.lib references VICUS::KeywordListQt::Description() (e.g. from
 # NetworkController::displayName()), but the KeywordListQt translation unit is
